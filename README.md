@@ -1,0 +1,34 @@
+# rfc8-model
+
+Pydantic model of the OME-Zarr RFC-8 draft, for discussing the spec.
+
+## WEBKNOSSOS roundtrip
+
+`wk-roundtrip` converts a WEBKNOSSOS
+[`datasource-properties.json`](https://github.com/scalableminds/webknossos-libs/blob/master/docs/src/webknossos-py/spec/datasource_properties.md)
+to RFC-8 `zarr.json` metadata (a collection at the dataset root, one multiscale per layer) and back:
+
+```sh
+uv run wk-roundtrip wk2ome   path/to/dataset   # writes zarr.json files (merges into existing groups)
+uv run wk-roundtrip ome2wk   path/to/dataset   # writes datasource-properties.json
+uv run wk-roundtrip roundtrip path/to/dataset  # WK -> OME -> WK and OME -> WK -> OME, writes nothing
+uv run wk-roundtrip schema                     # JSON schema of the extension
+```
+
+Anything core RFC-8 cannot express uses the `https://omezarr.webknossos.org/v1/` extension
+(`src/rfc8_model/webknossos.py`, schema in `extensions/omezarr.webknossos.org/v1/schema.json`):
+
+| Type | Kind | Holds |
+|---|---|---|
+| `Dataset` | trait on the collection | legacy `id`; voxel size if there are no layers |
+| `ViewConfiguration` | trait on the collection or a multiscale | `defaultViewConfiguration` |
+| `Layer` | trait on a multiscale | `boundingBox`, `elementClass`, `numChannels`, `additionalAxes`, `channelIndex`, only when they differ from what the mag-1 array's `zarr.json` implies |
+| `Segmentation` | trait on a multiscale | marks a segmentation layer; `largestSegmentId`, `mappings`, `attachments` |
+| `ThinPlateSpline` | coordinate transformation | WEBKNOSSOS thin plate spline, in physical units |
+| `Url` | reference locator | absolute mag paths (`s3://…`, `https://…`) |
+| `Zarr2`, `Wkw`, `N5`, `NeuroglancerPrecomputed` | reference locators | non-Zarr-3 mag formats |
+
+Layer `coordinateTransformations` become a `scene` trait on the collection. That trait maps each
+layer's physical coordinate system to a shared `dataset` system, using `identity`, RFC-5 `affine`
+or `sequence`. The roundtrip compares against a normalized form of the input (see `normalize_wk`):
+legacy `scale` arrays, `wkwResolutions`, default mag paths and default `axisOrder` are canonicalized.
