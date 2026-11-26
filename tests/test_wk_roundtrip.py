@@ -1,0 +1,186 @@
+import json
+from pathlib import Path
+
+import pytest
+
+from rfc8_model.webknossos import EXT
+from rfc8_model.wk_roundtrip import fs_reader, main, ome_to_wk, roundtrip, wk_to_ome
+
+
+def array(root: Path, path: str, shape: list[int], dtype: str) -> None:
+    p = root / path / "zarr.json"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(
+        json.dumps(
+            {"zarr_format": 3, "node_type": "array", "shape": shape, "data_type": dtype}
+        )
+    )
+
+
+def dataset(root: Path, props: dict) -> Path:
+    root.mkdir(parents=True, exist_ok=True)
+    (root / "datasource-properties.json").write_text(json.dumps(props))
+    return root
+
+
+@pytest.fixture
+def full(tmp_path: Path) -> Path:
+    root = tmp_path / "full"
+    array(root, "color/1", [3, 1024, 1024, 512], "uint8")
+    array(root, "color/2-2-1", [3, 512, 512, 512], "uint8")
+    array(root, "segmentation/1", [1, 1024, 1024, 512], "uint64")
+    array(root, "4d/1", [1, 7, 5, 167, 439], "int8")
+    array(root, "4d/2", [1, 7, 3, 84, 220], "int8")
+    array(root, "shared/1", [6, 100, 100, 100], "uint8")
+    return dataset(
+        root,
+        {
+            "version": 1,
+            "id": {"name": "full", "team": "scm"},
+            "scale": {"factor": [11.24, 11.24, 28.0], "unit": "nanometer"},
+            "defaultViewConfiguration": {"position": [128, 128, 128], "zoom": 1.5},
+            "dataLayers": [
+                {
+                    "name": "color",
+                    "category": "color",
+                    "boundingBox": {"topLeft": [0, 0, 0], "width": 1024, "height": 1024, "depth": 512},
+                    "elementClass": "uint8",
+                    "dataFormat": "zarr3",
+                    "numChannels": 3,
+                    "mags": [
+                        {"mag": [1, 1, 1], "path": "./color/1"},
+                        {"mag": [2, 2, 1], "path": "./color/2-2-1"},
+                    ],
+                    "defaultViewConfiguration": {"color": [255, 0, 0], "alpha": 80},
+                },
+                {
+                    "name": "segmentation",
+                    "category": "segmentation",
+                    # cropped: differs from the array shape -> stored in Layer trait
+                    "boundingBox": {"topLeft": [10, 20, 30], "width": 1000, "height": 1000, "depth": 480},
+                    "elementClass": "uint64",
+                    "dataFormat": "zarr3",
+                    "numChannels": 1,
+                    "largestSegmentId": {"customJsonEncoding": "bigint", "value": "18446744073709551615"},
+                    "mappings": [],
+                    "attachments": {
+                        "meshes": [{"name": "m", "path": "./segmentation/meshes/m.hdf5", "dataFormat": "hdf5"}],
+                        "segmentIndex": {"name": "si", "path": "./segmentation/si", "dataFormat": "zarr3"},
+                    },
+                    "mags": [{"mag": [1, 1, 1], "path": "./segmentation/1"}],
+                    "coordinateTransformations": [
+                        {
+                            "type": "affine",
+                            "matrix": [[1, 0, 0, 10], [0, 0.5, 0, 20], [0, 0, 1, 30], [0, 0, 0, 1]],
+                        },
+                        {
+                            "type": "thin_plate_spline",
+                            "correspondences": {
+                                "source": [[0, 0, 0], [1, 2, 3]],
+                                "target": [[1, 1, 1], [4, 5, 6]],
+                            },
+                        },
+                    ],
+                },
+                {
+                    "name": "4d",
+                    "category": "color",
+                    "boundingBox": {"topLeft": [0, 0, 0], "width": 439, "height": 167, "depth": 5},
+                    "elementClass": "int8",
+                    "dataFormat": "zarr3",
+                    "numChannels": 1,
+                    "mags": [
+                        {"mag": [1, 1, 1], "axisOrder": {"c": 0, "x": 4, "y": 3, "z": 2}},
+                        {"mag": [2, 2, 2], "axisOrder": {"c": 0, "x": 4, "y": 3, "z": 2}},
+                    ],
+                    "additionalAxes": [{"name": "t", "bounds": [0, 7], "index": 1}],
+                    "coordinateTransformations": [
+                        {"type": "affine", "matrix": [[0, -1, 0, 5], [1, 0, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]]}
+                    ],
+                },
+                {
+                    # second half of a 6-channel array
+                    "name": "shared",
+                    "category": "color",
+                    "boundingBox": {"topLeft": [0, 0, 0], "width": 100, "height": 100, "depth": 100},
+                    "elementClass": "uint24",
+                    "dataFormat": "zarr3",
+                    "numChannels": 3,
+                    "mags": [{"mag": [1, 1, 1], "path": "./shared/1", "channelIndex": 3}],
+                },
+                {
+                    "name": "remote",
+                    "category": "color",
+                    "boundingBox": {"topLeft": [0, 0, 0], "width": 64, "height": 64, "depth": 64},
+                    "elementClass": "float",
+                    "dataFormat": "zarr3",
+                    "mags": [{"mag": [1, 1, 1], "path": "s3://bucket/ds/color/1"}],
+                },
+            ],
+        },
+    )
+
+
+@pytest.fixture
+def legacy_wkw(tmp_path: Path) -> Path:
+    return dataset(
+        tmp_path / "wkw",
+        {
+            "id": {"name": "wkw", "team": ""},
+            "scale": [11.24, 11.24, 28.0],
+            "dataLayers": [
+                {
+                    "name": "color",
+                    "category": "color",
+                    "boundingBox": {"topLeft": [0, 0, 0], "width": 1024, "height": 1024, "depth": 512},
+                    "elementClass": "uint8",
+                    "dataFormat": "wkw",
+                    "wkwResolutions": [{"resolution": [1, 1, 1], "cubeLength": 1024}, {"resolution": [2, 2, 2]}],
+                },
+                {
+                    "name": "seg",
+                    "category": "segmentation",
+                    "boundingBox": {"topLeft": [0, 0, 0], "width": 10, "height": 10, "depth": 10},
+                    "elementClass": "uint32",
+                    "dataFormat": "n5",
+                    "largestSegmentId": 17,
+                    "mags": [{"mag": [1, 1, 1], "path": "../other_dataset/seg/1"}],
+                },
+            ],
+        },
+    )
+
+
+def test_roundtrip_full(full: Path) -> None:
+    assert roundtrip(full) == []
+
+
+def test_roundtrip_legacy(legacy_wkw: Path) -> None:
+    assert roundtrip(legacy_wkw) == []
+
+
+def test_derivable_values_are_not_stored(full: Path) -> None:
+    docs = wk_to_ome(json.loads((full / "datasource-properties.json").read_text()), fs_reader(full))
+    color = docs["color/zarr.json"]["attributes"]["ome"]["content"]
+    assert f"{EXT}Layer" not in {tr["type"] for tr in color["traits"]}
+    seg = docs["segmentation/zarr.json"]["attributes"]["ome"]["content"]
+    (layer,) = [tr for tr in seg["traits"] if tr["type"] == f"{EXT}Layer"]
+    assert set(layer) == {"type", "boundingBox"}
+
+
+def test_cli_writes_files(full: Path) -> None:
+    original = json.loads((full / "datasource-properties.json").read_text())
+    assert main(["wk2ome", str(full)]) == 0
+    (full / "datasource-properties.json").unlink()
+    assert main(["ome2wk", str(full)]) == 0
+    restored = json.loads((full / "datasource-properties.json").read_text())
+    assert restored["dataLayers"][0] == original["dataLayers"][0]
+    assert ome_to_wk(fs_reader(full)) == restored
+
+
+def test_roundtrip_reports_dropped_fields(legacy_wkw: Path) -> None:
+    props = json.loads((legacy_wkw / "datasource-properties.json").read_text())
+    props["dataLayers"][0]["unknownField"] = 1
+    (legacy_wkw / "datasource-properties.json").write_text(json.dumps(props))
+    (failure,) = roundtrip(legacy_wkw)
+    assert '-      "unknownField": 1' in failure

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from pydantic import MISSING, BaseModel, StringConstraints
+from pydantic import MISSING, BaseModel, ConfigDict, StringConstraints
 
 from .utils import OpenTypeUnion
 
@@ -33,6 +33,7 @@ class IdReferenceLocator(BaseModel):
 
 
 class CustomReferenceLocator(BaseModel):
+    model_config = ConfigDict(extra="allow")
     type: Type
 
 
@@ -51,32 +52,32 @@ ReferenceLocatorPipeline = tuple[ReferenceLocator, ...]
 class _CoordinateSystemAxis(BaseModel):
     id: Id
     name: Name | MISSING = MISSING
-    unit: str | MISSING  # SHOULD
+    unit: str | MISSING = MISSING  # SHOULD
     discrete: bool | MISSING = MISSING  # MAY
     long_name: Name | MISSING = MISSING  # MAY
 
 
-class ArrayCoordinateSystemAxis(BaseModel):
+class ArrayCoordinateSystemAxis(_CoordinateSystemAxis):
     type: Literal["array"]
 
 
-class SpaceCoordinateSystemAxis(BaseModel):
+class SpaceCoordinateSystemAxis(_CoordinateSystemAxis):
     type: Literal["space"]
 
 
-class TimeCoordinateSystemAxis(BaseModel):
+class TimeCoordinateSystemAxis(_CoordinateSystemAxis):
     type: Literal["time"]
 
 
-class ChannelCoordinateSystemAxis(BaseModel):
+class ChannelCoordinateSystemAxis(_CoordinateSystemAxis):
     type: Literal["channel"]
 
 
-class CoordinateCoordinateSystemAxis(BaseModel):
+class CoordinateCoordinateSystemAxis(_CoordinateSystemAxis):
     type: Literal["coordinate"]
 
 
-class DisplacementCoordinateSystemAxis(BaseModel):
+class DisplacementCoordinateSystemAxis(_CoordinateSystemAxis):
     type: Literal["displacement"]
 
 
@@ -103,7 +104,8 @@ class CoordinateSystem(BaseModel):
 
 
 class CoordinateTransformationReference(BaseModel):
-    type: Literal["coordinate_system"] = "coordinate_system"
+    # "multiscale" refers to the array space of a multiscale's highest-resolution array
+    type: Literal["coordinate_system", "multiscale"] = "coordinate_system"
     ref: ReferenceLocatorPipeline
 
 
@@ -124,10 +126,11 @@ class ScaleCoordinateTransformation(_CoordinateTransformation):
 
 class TranslateCoordinateTransformation(_CoordinateTransformation):
     type: Literal["translate"] = "translate"
-    scale: tuple[float, ...]
+    translate: tuple[float, ...]
 
 
 class CustomCoordinateTransformation(_CoordinateTransformation):
+    model_config = ConfigDict(extra="allow")
     type: Type
 
 
@@ -154,6 +157,7 @@ class MultiscaleNodeArray(BaseModel):
     type: Literal["singlescale"] = "singlescale"  # ??
     id: Id | MISSING = MISSING
     name: Name | MISSING = MISSING
+    ref: ReferenceLocatorPipeline | MISSING = MISSING
     downsamplingTransformations: (
         tuple[ScaleDownsamplingCoordinateTransformation]
         | tuple[
@@ -223,6 +227,7 @@ class SceneTrait(BaseModel):
 
 
 class CustomTrait(BaseModel):
+    model_config = ConfigDict(extra="allow")
     type: Type
 
 
