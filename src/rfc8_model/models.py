@@ -1,8 +1,16 @@
 from __future__ import annotations
 
-from typing import Annotated, ClassVar, Literal
+from typing import Annotated, ClassVar, Literal, Self
 
-from pydantic import MISSING, BaseModel, StringConstraints
+from pydantic import (
+    MISSING,
+    AfterValidator,
+    BaseModel,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 
 from .utils import OpenTypeUnion
 
@@ -13,39 +21,68 @@ Type = Annotated[str, StringConstraints(pattern="^.+$")]
 CustomPathFormat = Annotated[str, StringConstraints(pattern="^.+$")]
 
 
-class RelativePathReferenceLocator(BaseModel):
+class RelativeLocatorStep(BaseModel):
     type: Literal["relative"] = "relative"
     path: Annotated[str, StringConstraints(pattern="^.+$")]
 
 
-class ZarrReferenceLocator(BaseModel):
+class ZarrLocatorStep(BaseModel):
     type: Literal["zarr"] = "zarr"
-    path: str | MISSING = MISSING
+    # Navigates below the current Zarr group; `..` is not allowed.
+    path: Annotated[str, StringConstraints(pattern="^.+$")] | MISSING = MISSING
+
+    @field_validator("path")
+    @classmethod
+    def _no_parent_segments(cls, path: str) -> str:
+        if ".." in path.split("/"):
+            raise ValueError("a `zarr` step path must not contain `..`")
+        return path
 
 
-class JsonReferenceLocator(BaseModel):
+class JsonLocatorStep(BaseModel):
     type: Literal["json"] = "json"
 
 
-class IdReferenceLocator(BaseModel):
+class IdLocatorStep(BaseModel):
     type: Literal["id"] = "id"
     id: Id
 
 
-class CustomReferenceLocator(BaseModel):
+class CustomLocatorStep(BaseModel):
     type: Type
 
 
-ReferenceLocator = Annotated[
-    RelativePathReferenceLocator
-    | ZarrReferenceLocator
-    | JsonReferenceLocator
-    | IdReferenceLocator
-    | CustomReferenceLocator,
+LocatorStep = Annotated[
+    RelativeLocatorStep
+    | ZarrLocatorStep
+    | JsonLocatorStep
+    | IdLocatorStep
+    | CustomLocatorStep,
     OpenTypeUnion(),
 ]
 
-ReferenceLocatorPipeline = tuple[ReferenceLocator, ...]
+
+class Locator(BaseModel):
+    steps: Annotated[tuple[LocatorStep, ...], Field(min_length=1)]
+
+    @model_validator(mode="after")
+    def _id_step_only_last(self) -> Self:
+        if any(isinstance(step, IdLocatorStep) for step in self.steps[:-1]):
+            raise ValueError("an `id` step may only be the last step of a locator")
+        return self
+
+    @property
+    def has_id_step(self) -> bool:
+        return isinstance(self.steps[-1], IdLocatorStep)
+
+
+def _no_id_step(locator: Locator) -> Locator:
+    if locator.has_id_step:
+        raise ValueError("this locator must not contain an `id` step")
+    return locator
+
+
+ArrayLocator = Annotated[Locator, AfterValidator(_no_id_step)]
 
 
 class _CoordinateSystemAxis(BaseModel):
@@ -102,15 +139,10 @@ class CoordinateSystem(BaseModel):
     axes: list[CoordinateSystemAxis]
 
 
-class CoordinateTransformationReference(BaseModel):
-    type: Literal["coordinate_system"] = "coordinate_system"
-    ref: ReferenceLocatorPipeline
-
-
 class _CoordinateTransformation(BaseModel):
     name: Name | MISSING = MISSING
-    input: CoordinateTransformationReference
-    output: CoordinateTransformationReference
+    input: Locator
+    output: Locator
 
 
 class IdentityCoordinateTransformation(_CoordinateTransformation):
@@ -160,6 +192,7 @@ class MultiscaleNodeArray(BaseModel):
     type: Literal["singlescale"] = "singlescale"  # ??
     id: Id | MISSING = MISSING
     name: Name | MISSING = MISSING
+    ref: ArrayLocator | MISSING = MISSING
     downsamplingTransformations: (
         tuple[ScaleDownsamplingCoordinateTransformation]
         | tuple[
@@ -187,7 +220,7 @@ class MultiscaleNodeReference(BaseModel):
     type: Literal["multiscale"] = "multiscale"
     id: Id
     name: Name | MISSING = MISSING
-    ref: ReferenceLocatorPipeline
+    ref: Locator
     traits: tuple[Trait, ...] | MISSING = MISSING
 
 
@@ -203,7 +236,7 @@ class CollectionNodeReference(BaseModel):
     type: Literal["collection"] = "collection"
     id: Id
     name: Name | MISSING = MISSING
-    ref: ReferenceLocatorPipeline
+    ref: Locator
     traits: tuple[Trait, ...] | MISSING = MISSING
 
 
@@ -218,7 +251,7 @@ class CustomLeafNodeReference(BaseModel):
     type: Type
     id: Id
     name: Name | MISSING = MISSING
-    ref: ReferenceLocatorPipeline
+    ref: Locator
     traits: tuple[Trait, ...] | MISSING = MISSING
 
 

@@ -5,16 +5,16 @@ from rfc8_model.models import (
     AffineCoordinateTransformation,
     CollectionNode,
     CoordinateSystem,
-    CoordinateTransformationReference,
-    IdReferenceLocator,
+    IdLocatorStep,
+    Locator,
     MultiscaleNode,
     MultiscaleNodeArray,
     MultiscaleNodeReference,
-    RelativePathReferenceLocator,
+    RelativeLocatorStep,
     ScaleDownsamplingCoordinateTransformation,
     SceneTrait,
     SpaceCoordinateSystemAxis,
-    ZarrReferenceLocator,
+    ZarrLocatorStep,
 )
 
 multiscale_zarr_group = ZarrJson.with_ome(
@@ -22,6 +22,7 @@ multiscale_zarr_group = ZarrJson.with_ome(
         coordinate_systems=(),
         arrays=(
             MultiscaleNodeArray(
+                ref=Locator(steps=(ZarrLocatorStep(path="s0"),)),
                 downsamplingTransformations=(
                     ScaleDownsamplingCoordinateTransformation(
                         scale=(1.0, 1.0, 1.0, 1.0)
@@ -29,6 +30,7 @@ multiscale_zarr_group = ZarrJson.with_ome(
                 )
             ),
             MultiscaleNodeArray(
+                ref=Locator(steps=(ZarrLocatorStep(path="s1"),)),
                 downsamplingTransformations=(
                     ScaleDownsamplingCoordinateTransformation(
                         scale=(1.0, 2.0, 2.0, 2.0)
@@ -46,9 +48,11 @@ collection_standalone_file = StandaloneJson.with_ome(
         nodes=(
             MultiscaleNodeReference(
                 id=str(uuid7()),
-                ref=(
-                    RelativePathReferenceLocator(path="./raw"),
-                    ZarrReferenceLocator(),
+                ref=Locator(
+                    steps=(
+                        RelativeLocatorStep(path="./raw"),
+                        ZarrLocatorStep(),
+                    )
                 ),
             ),
         ),
@@ -61,7 +65,7 @@ collection_zarr_group = ZarrJson.with_ome(
         nodes=(
             MultiscaleNodeReference(
                 id=str(uuid7()),
-                ref=(ZarrReferenceLocator(path="./raw"),),
+                ref=Locator(steps=(ZarrLocatorStep(path="./raw"),)),
             ),
         ),
     )
@@ -83,6 +87,7 @@ brain_zarr_group = ZarrJson.with_ome(
         ),
         arrays=(
             MultiscaleNodeArray(
+                ref=Locator(steps=(ZarrLocatorStep(path="s0"),)),
                 downsamplingTransformations=(
                     ScaleDownsamplingCoordinateTransformation(scale=(1.0, 1.0, 1.0)),
                 )
@@ -106,12 +111,12 @@ brain_zarr_group = ZarrJson.with_ome(
                         (0.0, 0.0, 1.0, 0.0),
                     ),
                     # coordinate system "physical" of the multiscale
-                    input=CoordinateTransformationReference(
-                        ref=(IdReferenceLocator(id="000002"),)
+                    input=Locator(
+                        steps=(IdLocatorStep(id="000002"),)
                     ),
                     # coordinate system "atlas" of the document trait
-                    output=CoordinateTransformationReference(
-                        ref=(IdReferenceLocator(id="000004"),)
+                    output=Locator(
+                        steps=(IdLocatorStep(id="000004"),)
                     ),
                 ),
             ),
@@ -127,7 +132,7 @@ brain_collection_zarr_group = ZarrJson.with_ome(
         nodes=(
             MultiscaleNodeReference(
                 id="000001",
-                ref=(ZarrReferenceLocator(path="./brain"),),
+                ref=Locator(steps=(ZarrLocatorStep(path="./brain"),)),
             ),
         ),
         traits=(
@@ -139,16 +144,16 @@ brain_collection_zarr_group = ZarrJson.with_ome(
                             (0.0, 1.0, 0.0, 0.0),
                             (0.0, 0.0, 1.0, 0.0),
                         ),
-                        input=CoordinateTransformationReference(
-                            ref=(
-                                ZarrReferenceLocator(path="./brain"),
-                                IdReferenceLocator(id="000004"),
+                        input=Locator(
+                            steps=(
+                                ZarrLocatorStep(path="./brain"),
+                                IdLocatorStep(id="000004"),
                             )
                         ),
-                        output=CoordinateTransformationReference(
-                            ref=(
-                                ZarrReferenceLocator(path="./brain"),
-                                IdReferenceLocator(id="000002"),
+                        output=Locator(
+                            steps=(
+                                ZarrLocatorStep(path="./brain"),
+                                IdLocatorStep(id="000002"),
                             )
                         ),
                     ),
@@ -164,6 +169,31 @@ print(repr(collection_zarr_group))
 print(repr(brain_zarr_group))
 print(repr(brain_collection_zarr_group))
 
-# Round-trip through JSON to check that document traits validate.
-for doc in (brain_zarr_group, brain_collection_zarr_group):
+# Round-trip through JSON to check that the examples validate.
+for doc in (
+    multiscale_zarr_group,
+    collection_standalone_file,
+    collection_zarr_group,
+    brain_zarr_group,
+    brain_collection_zarr_group,
+):
     assert type(doc).model_validate_json(doc.model_dump_json()) == doc
+
+# Locator rules: an `id` step may only come last, and array locators have none.
+for bad in (
+    lambda: Locator(steps=()),
+    lambda: Locator(steps=(IdLocatorStep(id="a"), ZarrLocatorStep(path="b"))),
+    lambda: MultiscaleNodeArray(
+        ref=Locator(steps=(IdLocatorStep(id="a"),)),
+        downsamplingTransformations=(
+            ScaleDownsamplingCoordinateTransformation(scale=(1.0,)),
+        ),
+    ),
+    lambda: ZarrLocatorStep(path="../raw"),
+):
+    try:
+        bad()
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("expected a validation error")
