@@ -6,8 +6,11 @@ from pydantic import (
     MISSING,
     AfterValidator,
     BaseModel,
+    ConfigDict,
+    Discriminator,
     Field,
     StringConstraints,
+    Tag,
     field_validator,
     model_validator,
 )
@@ -208,19 +211,11 @@ class MultiscaleNodeArray(BaseModel):
 
 class MultiscaleNode(BaseModel):
     type: Literal["multiscale"] = "multiscale"
-    id: Id | MISSING = MISSING
-    name: Name | MISSING = MISSING
-    coordinate_systems: tuple[CoordinateSystem, ...]
-    coordinate_transformations: tuple[CoordinateTransformation, ...] | MISSING = MISSING
-    arrays: tuple[MultiscaleNodeArray, ...]
-    traits: tuple[Trait, ...] | MISSING = MISSING
-
-
-class MultiscaleNodeReference(BaseModel):
-    type: Literal["multiscale"] = "multiscale"
     id: Id
     name: Name | MISSING = MISSING
-    ref: Locator
+    data: tuple[MultiscaleNodeArray, ...]
+    coordinate_systems: tuple[CoordinateSystem, ...]
+    coordinate_transformations: tuple[CoordinateTransformation, ...]
     traits: tuple[Trait, ...] | MISSING = MISSING
 
 
@@ -228,31 +223,54 @@ class CollectionNode(BaseModel):
     type: Literal["collection"] = "collection"
     id: Id
     name: Name | MISSING = MISSING
-    nodes: tuple[CollectionNode | CollectionNodeReference | LeafNodeReference, ...]
+    # Node definitions and node references of any node type.
+    nodes: tuple[NodeEntry, ...]
     traits: tuple[Trait, ...] | MISSING = MISSING
 
 
-class CollectionNodeReference(BaseModel):
+class CustomNode(BaseModel):
+    # Body fields are defined by the extension; none of them may be named `ref`.
+    model_config = ConfigDict(extra="allow")
+
+    type: Type
+    id: Id
+    name: Name | MISSING = MISSING
+    traits: tuple[Trait, ...] | MISSING = MISSING
+
+
+def _not_same_document(locator: Locator) -> Locator:
+    # A node reference must not locate a node in its own metadata document.
+    if len(locator.steps) == 1 and locator.has_id_step:
+        raise ValueError("a node reference must not consist of only an `id` step")
+    return locator
+
+
+NodeLocator = Annotated[Locator, AfterValidator(_not_same_document)]
+
+
+class _NodeReference(BaseModel):
+    # A node reference has exactly these fields, and none of the body fields of
+    # its node type. `name` and `traits` apply in the context of the
+    # referencing collection: they replace the referenced node's `name` and
+    # its traits of the same `type` (as a whole, not field by field).
+    model_config = ConfigDict(extra="forbid")
+
+    id: Id  # may differ from the referenced node's id
+    name: Name | MISSING = MISSING
+    ref: NodeLocator
+    traits: tuple[Trait, ...] | MISSING = MISSING
+
+
+class MultiscaleNodeReference(_NodeReference):
+    type: Literal["multiscale"] = "multiscale"
+
+
+class CollectionNodeReference(_NodeReference):
     type: Literal["collection"] = "collection"
-    id: Id
-    name: Name | MISSING = MISSING
-    ref: Locator
-    traits: tuple[Trait, ...] | MISSING = MISSING
 
 
-class CustomLeafNode(BaseModel):
+class CustomNodeReference(_NodeReference):
     type: Type
-    id: Id
-    name: Name | MISSING = MISSING
-    traits: tuple[Trait, ...] | MISSING = MISSING
-
-
-class CustomLeafNodeReference(BaseModel):
-    type: Type
-    id: Id
-    name: Name | MISSING = MISSING
-    ref: Locator
-    traits: tuple[Trait, ...] | MISSING = MISSING
 
 
 TraitUsage = Literal["node", "document"]
@@ -284,11 +302,27 @@ Trait = Annotated[SceneTrait | CustomTrait, OpenTypeUnion()]
 # them share the document's ID namespace with the content node.
 DocumentTrait = Annotated[SceneTrait | CustomTrait, OpenTypeUnion()]
 
-LeafNodeReference = Annotated[
-    MultiscaleNodeReference | CustomLeafNodeReference, OpenTypeUnion()
+NodeDefinition = Annotated[
+    MultiscaleNode | CollectionNode | CustomNode, OpenTypeUnion()
 ]
-Node = Annotated[MultiscaleNode | CollectionNode | CustomLeafNode, OpenTypeUnion()]
 NodeReference = Annotated[
-    MultiscaleNodeReference | CollectionNodeReference | CustomLeafNodeReference,
+    MultiscaleNodeReference | CollectionNodeReference | CustomNodeReference,
     OpenTypeUnion(),
 ]
+
+
+def _node_form(value: object) -> str:
+    has_ref = "ref" in value if isinstance(value, dict) else hasattr(value, "ref")
+    return "reference" if has_ref else "definition"
+
+
+# An entry in a collection's `nodes`: a node reference if it has `ref`,
+# a node definition otherwise.
+NodeEntry = Annotated[
+    Annotated[NodeDefinition, Tag("definition")]
+    | Annotated[NodeReference, Tag("reference")],
+    Discriminator(_node_form),
+]
+
+# The content node of a metadata document is always a node definition.
+Node = NodeDefinition

@@ -4,13 +4,17 @@ from rfc8_model.aux import StandaloneJson, ZarrJson
 from rfc8_model.models import (
     AffineCoordinateTransformation,
     CollectionNode,
+    CollectionNodeReference,
     CoordinateSystem,
+    CustomTrait,
     IdLocatorStep,
+    JsonLocatorStep,
     Locator,
     MultiscaleNode,
     MultiscaleNodeArray,
     MultiscaleNodeReference,
     RelativeLocatorStep,
+    ScaleCoordinateTransformation,
     ScaleDownsamplingCoordinateTransformation,
     SceneTrait,
     SpaceCoordinateSystemAxis,
@@ -19,8 +23,10 @@ from rfc8_model.models import (
 
 multiscale_zarr_group = ZarrJson.with_ome(
     MultiscaleNode(
+        id=str(uuid7()),
         coordinate_systems=(),
-        arrays=(
+        coordinate_transformations=(),
+        data=(
             MultiscaleNodeArray(
                 ref=Locator(steps=(ZarrLocatorStep(path="s0"),)),
                 downsamplingTransformations=(
@@ -85,12 +91,20 @@ brain_zarr_group = ZarrJson.with_ome(
                 axes=[SpaceCoordinateSystemAxis(type="space")] * 3,
             ),
         ),
-        arrays=(
+        data=(
             MultiscaleNodeArray(
                 ref=Locator(steps=(ZarrLocatorStep(path="s0"),)),
                 downsamplingTransformations=(
                     ScaleDownsamplingCoordinateTransformation(scale=(1.0, 1.0, 1.0)),
                 )
+            ),
+        ),
+        coordinate_transformations=(
+            # from the multiscale itself to its "physical" coordinate system
+            ScaleCoordinateTransformation(
+                scale=(0.5, 0.5, 0.5),
+                input=Locator(steps=(IdLocatorStep(id="000001"),)),
+                output=Locator(steps=(IdLocatorStep(id="000002"),)),
             ),
         ),
     ),
@@ -163,11 +177,83 @@ brain_collection_zarr_group = ZarrJson.with_ome(
     )
 )
 
+# A collection's `nodes` may mix node definitions (no `ref`) and node
+# references (with `ref`) of any node type. The inlined multiscale's locators
+# resolve relative to the collection's document.
+experiment_zarr_group = ZarrJson.with_ome(
+    CollectionNode(
+        id="000001",
+        name="experiment",
+        nodes=(
+            # nested collection definition
+            CollectionNode(
+                id="000002",
+                name="plate1",
+                nodes=(
+                    # inlined multiscale definition
+                    MultiscaleNode(
+                        id="000003",
+                        name="A1",
+                        coordinate_systems=(
+                            CoordinateSystem(
+                                id="000004",
+                                name="physical",
+                                axes=[SpaceCoordinateSystemAxis(type="space")] * 2,
+                            ),
+                        ),
+                        coordinate_transformations=(
+                            ScaleCoordinateTransformation(
+                                scale=(0.5, 0.5),
+                                input=Locator(steps=(IdLocatorStep(id="000003"),)),
+                                output=Locator(steps=(IdLocatorStep(id="000004"),)),
+                            ),
+                        ),
+                        data=(
+                            MultiscaleNodeArray(
+                                ref=Locator(steps=(ZarrLocatorStep(path="A1/s0"),)),
+                                downsamplingTransformations=(
+                                    ScaleDownsamplingCoordinateTransformation(
+                                        scale=(1.0, 1.0)
+                                    ),
+                                ),
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+            # collection stored in another document
+            CollectionNodeReference(
+                id="000005",
+                name="plate2",
+                ref=Locator(
+                    steps=(
+                        RelativeLocatorStep(path="../plate2.json"),
+                        JsonLocatorStep(),
+                    )
+                ),
+            ),
+            # multiscale stored in another document; its `name` and traits
+            # apply in the context of this collection only
+            MultiscaleNodeReference(
+                id="000006",
+                name="nuclei (experiment view)",
+                ref=Locator(steps=(ZarrLocatorStep(path="./nuclei"),)),
+                traits=(
+                    CustomTrait(
+                        type="https://viewer-a.example.com/settings/Layer",
+                    ),
+                ),
+            ),
+        ),
+    )
+)
+
 print(repr(multiscale_zarr_group))
 print(repr(collection_standalone_file))
 print(repr(collection_zarr_group))
 print(repr(brain_zarr_group))
 print(repr(brain_collection_zarr_group))
+print(repr(experiment_zarr_group))
 
 # Round-trip through JSON to check that the examples validate.
 for doc in (
@@ -176,6 +262,7 @@ for doc in (
     collection_zarr_group,
     brain_zarr_group,
     brain_collection_zarr_group,
+    experiment_zarr_group,
 ):
     assert type(doc).model_validate_json(doc.model_dump_json()) == doc
 
@@ -190,6 +277,18 @@ for bad in (
         ),
     ),
     lambda: ZarrLocatorStep(path="../raw"),
+    # a node reference must not locate a node in its own document
+    lambda: MultiscaleNodeReference(
+        id="a", ref=Locator(steps=(IdLocatorStep(id="b"),))
+    ),
+    # a node reference must not carry the body fields of its node type
+    lambda: MultiscaleNodeReference.model_validate(
+        {
+            "id": "a",
+            "ref": {"steps": [{"type": "zarr", "path": "./raw"}]},
+            "data": [],
+        }
+    ),
 ):
     try:
         bad()
