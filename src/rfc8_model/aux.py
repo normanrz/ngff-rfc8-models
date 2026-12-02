@@ -5,13 +5,14 @@ from typing import Literal, Self
 from pydantic import MISSING, BaseModel
 
 from .extensions import ExtensionManifest
-from .models import Node
+from .models import DocumentTrait, Node
 
 
 class OmeAttributes(BaseModel):
     version: Literal["0.9dev42"] = "0.9dev42"
-    content: Node
     extension_manifest: ExtensionManifest | MISSING = MISSING
+    traits: tuple[DocumentTrait, ...] | MISSING = MISSING
+    content: Node
 
 
 class Attributes(BaseModel):
@@ -24,8 +25,12 @@ class ZarrJson(BaseModel):
     attributes: Attributes
 
     @classmethod
-    def with_ome(cls, node: Node) -> Self:
-        return cls(attributes=Attributes(ome=OmeAttributes(content=node)))
+    def with_ome(
+        cls, node: Node, traits: tuple[DocumentTrait, ...] | MISSING = MISSING
+    ) -> Self:
+        return cls(
+            attributes=Attributes(ome=OmeAttributes(content=node, traits=traits))
+        )
 
     @property
     def path(self) -> str:
@@ -36,8 +41,10 @@ class StandaloneJson(BaseModel):
     ome: OmeAttributes
 
     @classmethod
-    def with_ome(cls, node: Node) -> Self:
-        return cls(ome=OmeAttributes(content=node))
+    def with_ome(
+        cls, node: Node, traits: tuple[DocumentTrait, ...] | MISSING = MISSING
+    ) -> Self:
+        return cls(ome=OmeAttributes(content=node, traits=traits))
 
     @property
     def path(self) -> str:

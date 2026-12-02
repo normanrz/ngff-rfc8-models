@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Annotated, Literal
+from typing import Annotated, ClassVar, Literal
 
 from pydantic import MISSING, BaseModel, StringConstraints
 
@@ -127,6 +127,11 @@ class TranslateCoordinateTransformation(_CoordinateTransformation):
     scale: tuple[float, ...]
 
 
+class AffineCoordinateTransformation(_CoordinateTransformation):
+    type: Literal["affine"] = "affine"
+    affine: tuple[tuple[float, ...], ...]
+
+
 class CustomCoordinateTransformation(_CoordinateTransformation):
     type: Type
 
@@ -135,6 +140,7 @@ CoordinateTransformation = Annotated[
     IdentityCoordinateTransformation
     | ScaleCoordinateTransformation
     | TranslateCoordinateTransformation
+    | AffineCoordinateTransformation
     | CustomCoordinateTransformation,
     OpenTypeUnion(),
 ]
@@ -216,17 +222,34 @@ class CustomLeafNodeReference(BaseModel):
     traits: tuple[Trait, ...] | MISSING = MISSING
 
 
+TraitUsage = Literal["node", "document"]
+
+
 class SceneTrait(BaseModel):
+    # May be used on nodes and as a document trait on the OME-Zarr envelope.
+    usable_on: ClassVar[frozenset[TraitUsage]] = frozenset({"node", "document"})
+
     type: Literal["scene"] = "scene"
     coordinate_systems: tuple[CoordinateSystem, ...] | MISSING = MISSING
     coordinate_transformations: tuple[CoordinateTransformation, ...]
 
 
 class CustomTrait(BaseModel):
+    # Custom trait types are node-only unless their extension states that they
+    # may be used on the envelope. That opt-in is not visible in the document
+    # itself, so it cannot be checked here.
+    usable_on: ClassVar[frozenset[TraitUsage]] = frozenset({"node"})
+
     type: Type
 
 
 Trait = Annotated[SceneTrait | CustomTrait, OpenTypeUnion()]
+
+# Traits in the `traits` field of the OME-Zarr envelope. They apply to the
+# metadata document, not to its content node: they don't move with the content
+# node and are not merged into the traits of node references. IDs declared in
+# them share the document's ID namespace with the content node.
+DocumentTrait = Annotated[SceneTrait | CustomTrait, OpenTypeUnion()]
 
 LeafNodeReference = Annotated[
     MultiscaleNodeReference | CustomLeafNodeReference, OpenTypeUnion()
