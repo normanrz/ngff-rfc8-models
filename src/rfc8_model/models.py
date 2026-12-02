@@ -124,7 +124,7 @@ class ScaleCoordinateTransformation(_CoordinateTransformation):
 
 class TranslateCoordinateTransformation(_CoordinateTransformation):
     type: Literal["translate"] = "translate"
-    scale: tuple[float, ...]
+    translate: tuple[float, ...]
 
 
 class AffineCoordinateTransformation(_CoordinateTransformation):
