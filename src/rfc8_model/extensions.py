@@ -6,7 +6,6 @@ from pydantic import MISSING, AfterValidator, BaseModel, Field, StringConstraint
 
 from .models import Name
 
-Version = Annotated[str, StringConstraints(pattern=r"^[0-9]+(\.[0-9A-Za-z.+-]+)?$")]
 NonEmpty = Annotated[str, StringConstraints(pattern="^.+$")]
 # RFC 3986: scheme ":" hier-part, no whitespace
 URI = Annotated[str, StringConstraints(pattern=r"^[a-zA-Z][a-zA-Z0-9+.-]*:\S+$")]
@@ -14,13 +13,13 @@ URL = Annotated[str, StringConstraints(pattern=r"^https?://[^\s/?#]+[^\s]*$")]
 
 
 class ExtensionManifestSchema(BaseModel):
-    type: Literal["linkml", "jsonschema"] = "jsonschema"
+    type: Literal["linkml", "jsonschema"]
     url: URL
 
 
 class Extension(BaseModel):
-    id: URI | str  # SHOULD be an absolute URI; unique within the manifest
-    version: Version
+    id: URI | NonEmpty  # SHOULD be an absolute URI; unique within the manifest
+    version: NonEmpty
     name: Name | MISSING = MISSING
     description: NonEmpty | MISSING = MISSING
     # Readers that don't support an `important` extension MUST warn. It does

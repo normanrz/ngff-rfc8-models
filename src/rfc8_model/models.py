@@ -36,8 +36,8 @@ class ZarrLocatorStep(BaseModel):
 
     @field_validator("path")
     @classmethod
-    def _no_parent_segments(cls, path: str) -> str:
-        if ".." in path.split("/"):
+    def _no_parent_segments(cls, path: str | MISSING) -> str | MISSING:
+        if path is not MISSING and ".." in path.split("/"):
             raise ValueError("a `zarr` step path must not contain `..`")
         return path
 
@@ -69,7 +69,32 @@ LocatorStep = Annotated[
 ]
 
 
-_BUILTIN_STEPS = (RelativeLocatorStep, ZarrLocatorStep, JsonLocatorStep, IdLocatorStep)
+# What each built-in step produces:
+# - "start": the location and metadata document that contain the locator
+#   (a Zarr group, or the directory of a standalone JSON file)
+# - "location": a location without a new metadata document (`relative`)
+# - "zarr_node": a Zarr group or array and its `zarr.json` (`zarr`)
+# - "document": a standalone JSON document; its directory is the location (`json`)
+# - "declaration": an object selected by ID (`id`)
+# Custom steps produce something only their extension knows (None).
+StepResult = Literal["start", "location", "zarr_node", "document", "declaration"]
+
+_PRODUCES: dict[type[BaseModel], StepResult] = {
+    RelativeLocatorStep: "location",
+    ZarrLocatorStep: "zarr_node",
+    JsonLocatorStep: "document",
+    IdLocatorStep: "declaration",
+}
+
+# Which results each built-in step can be applied to. Nothing built-in accepts
+# a declaration. `json` reads the current location as a file, so it needs a
+# location from a `relative` step, not a Zarr node or a directory.
+_ACCEPTS: dict[type[BaseModel], frozenset[StepResult]] = {
+    RelativeLocatorStep: frozenset({"start", "location", "zarr_node", "document"}),
+    ZarrLocatorStep: frozenset({"start", "location", "zarr_node", "document"}),
+    JsonLocatorStep: frozenset({"location"}),
+    IdLocatorStep: frozenset({"start", "zarr_node", "document"}),
+}
 
 
 class Locator(BaseModel):
@@ -80,29 +105,38 @@ class Locator(BaseModel):
 
     @model_validator(mode="after")
     def _steps_accept_previous_result(self) -> Self:
-        # An `id` step produces a declaration, and no built-in step type can be
-        # applied to a declaration. A custom step type may accept one, which
-        # cannot be checked here.
-        for prev, step in zip(self.steps, self.steps[1:]):
-            if isinstance(prev, IdLocatorStep) and isinstance(step, _BUILTIN_STEPS):
+        prev: StepResult | None = "start"
+        for step in self.steps:
+            accepts = _ACCEPTS.get(type(step))
+            # Custom steps, and steps after a custom step, can't be checked.
+            if accepts is not None and prev is not None and prev not in accepts:
                 raise ValueError(
-                    f"a `{step.type}` step cannot be applied to the result of an `id` step"
+                    f"`{step.type}` step cannot be applied to the result `{prev}`"
                 )
+            prev = _PRODUCES.get(type(step))
         return self
 
     @property
-    def ends_with_id_step(self) -> bool:
-        return isinstance(self.steps[-1], IdLocatorStep)
+    def result(self) -> StepResult | None:
+        """What the locator locates, or None if a custom step decides."""
+        return _PRODUCES.get(type(self.steps[-1]))
 
 
-def _locates_array(locator: Locator) -> Locator:
-    # The locator must locate a Zarr array; an `id` step results in a declaration.
-    if locator.ends_with_id_step:
-        raise ValueError("a locator ending with an `id` step cannot locate a Zarr array")
-    return locator
+def _locates(*allowed: StepResult, what: str):
+    def check(locator: Locator) -> Locator:
+        if locator.result is not None and locator.result not in allowed:
+            raise ValueError(f"locator must locate {what}, not a `{locator.result}`")
+        return locator
+
+    return AfterValidator(check)
 
 
-ArrayLocator = Annotated[Locator, AfterValidator(_locates_array)]
+# Multiscale array `ref`: a Zarr array.
+ArrayLocator = Annotated[Locator, _locates("zarr_node", what="a Zarr array")]
+# Node reference `ref`: the content node of a document, or a declared node.
+NodeLocator = Annotated[
+    Locator, _locates("zarr_node", "document", "declaration", what="a node")
+]
 
 
 class _CoordinateSystemAxis(BaseModel):
@@ -112,8 +146,8 @@ class _CoordinateSystemAxis(BaseModel):
     long_name: Name | MISSING = MISSING  # MAY
 
 
-class ArrayCoordinateSystemAxis(_CoordinateSystemAxis):
-    type: Literal["array"]
+class IndexCoordinateSystemAxis(_CoordinateSystemAxis):
+    type: Literal["index"]
 
 
 class SpaceCoordinateSystemAxis(_CoordinateSystemAxis):
@@ -132,28 +166,25 @@ class CoordinateCoordinateSystemAxis(_CoordinateSystemAxis):
     type: Literal["coordinate"]
 
 
-class DisplacementCoordinateSystemAxis(_CoordinateSystemAxis):
-    type: Literal["displacement"]
-
-
 class CustomCoordinateSystemAxis(_CoordinateSystemAxis):
+    model_config = ConfigDict(extra="allow")
+
     type: Type
 
 
 CoordinateSystemAxis = Annotated[
-    ArrayCoordinateSystemAxis
+    IndexCoordinateSystemAxis
     | SpaceCoordinateSystemAxis
     | TimeCoordinateSystemAxis
     | ChannelCoordinateSystemAxis
     | CoordinateCoordinateSystemAxis
-    | DisplacementCoordinateSystemAxis
     | CustomCoordinateSystemAxis,
     OpenTypeUnion(),
 ]
 
 
 class CoordinateSystem(BaseModel):
-    type: Literal["coordinate_system"] = "coordinate_system"
+    type: Literal["coordinate_system"]
     id: Id
     name: Name | MISSING = MISSING
     axes: list[CoordinateSystemAxis]
@@ -201,12 +232,17 @@ CoordinateTransformation = Annotated[
 
 
 class ScaleDownsamplingCoordinateTransformation(BaseModel):
-    type: Literal["scale"] = "scale"
+    # No other fields; in particular no `input` or `output`.
+    model_config = ConfigDict(extra="forbid")
+
+    type: Literal["scale"]
     scale: tuple[float, ...]
 
 
 class TranslationDownsamplingCoordinateTransformation(BaseModel):
-    type: Literal["translation"] = "translation"
+    model_config = ConfigDict(extra="forbid")
+
+    type: Literal["translation"]
     translation: tuple[float, ...]
 
 
@@ -225,7 +261,17 @@ class MultiscaleNodeArray(BaseModel):
     ) = MISSING
 
 
-class MultiscaleNode(BaseModel):
+class _NodeDefinition(BaseModel):
+    # `ref` is reserved for node references: a node definition must not have it.
+    @model_validator(mode="before")
+    @classmethod
+    def _no_ref(cls, data: object) -> object:
+        if isinstance(data, dict) and "ref" in data:
+            raise ValueError("a node definition must not have a `ref` field")
+        return data
+
+
+class MultiscaleNode(_NodeDefinition):
     type: Literal["multiscale"] = "multiscale"
     id: Id
     name: Name | MISSING = MISSING
@@ -243,7 +289,7 @@ class MultiscaleNode(BaseModel):
         return self
 
 
-class CollectionNode(BaseModel):
+class CollectionNode(_NodeDefinition):
     type: Literal["collection"] = "collection"
     id: Id
     name: Name | MISSING = MISSING
@@ -252,7 +298,7 @@ class CollectionNode(BaseModel):
     traits: tuple[Trait, ...] | MISSING = MISSING
 
 
-class CustomNode(BaseModel):
+class CustomNode(_NodeDefinition):
     # Body fields are defined by the extension; none of them may be named `ref`.
     model_config = ConfigDict(extra="allow")
 
@@ -274,7 +320,7 @@ class _NodeReference(BaseModel):
     # Locates the content node of a metadata document or a node declared in
     # the same or another document, e.g. with a final `id` step. Same-document
     # references are allowed; only cycles are errors (not checked here).
-    ref: Locator
+    ref: NodeLocator
     traits: tuple[Trait, ...] | MISSING = MISSING
 
 
