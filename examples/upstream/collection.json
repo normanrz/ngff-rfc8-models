@@ -1,0 +1,181 @@
+{
+  "ome": {
+    "version": "0.9dev4",
+    "extension_manifest": [
+      {
+        "id": "https://napari.org/ngff/",
+        "version": "1.0",
+        "schemas": [
+          {
+            "type": "jsonschema",
+            "url": "https://napari.org/ngff/1.0/schema.json"
+          }
+        ],
+        "homepage": "https://napari.org/ngff/"
+      }
+    ],
+    "content": {
+      "type": "collection",
+      "id": "000001",
+      "name": "hela-nuclei-experiment",
+      "traits": [
+        {
+          "type": "scene",
+          "coordinate_systems": [
+            {
+              "type": "coordinate_system",
+              "id": "000004",
+              "axes": [
+                {
+                  "name": "z",
+                  "type": "space",
+                  "unit": "micrometer"
+                },
+                {
+                  "name": "y",
+                  "type": "space",
+                  "unit": "micrometer"
+                },
+                {
+                  "name": "x",
+                  "type": "space",
+                  "unit": "micrometer"
+                }
+              ]
+            }
+          ],
+          "coordinate_transformations": [
+            {
+              "input": {
+                "steps": [
+                  {
+                    "type": "zarr",
+                    "path": "./raw"
+                  },
+                  {
+                    "type": "id",
+                    "id": "000005"
+                  }
+                ]
+              },
+              "output": {
+                "steps": [
+                  {
+                    "type": "id",
+                    "id": "000004"
+                  }
+                ]
+              },
+              "type": "translation",
+              "translation": [
+                0.0,
+                0.0,
+                100.0
+              ]
+            },
+            {
+              "input": {
+                "steps": [
+                  {
+                    "type": "zarr",
+                    "path": "./nuclei"
+                  },
+                  {
+                    "type": "id",
+                    "id": "000006"
+                  }
+                ]
+              },
+              "output": {
+                "steps": [
+                  {
+                    "type": "id",
+                    "id": "000004"
+                  }
+                ]
+              },
+              "type": "translation",
+              "translation": [
+                0.0,
+                0.0,
+                100.0
+              ]
+            }
+          ]
+        }
+      ],
+      "nodes": [
+        {
+          "type": "multiscale",
+          "id": "000002",
+          "name": "raw",
+          "ref": {
+            "steps": [
+              {
+                "type": "zarr",
+                "path": "./raw"
+              }
+            ]
+          },
+          "traits": [
+            {
+              "type": "https://napari.org/ngff/rendering",
+              "contrast_limits": [
+                0,
+                1500
+              ]
+            }
+          ]
+        },
+        {
+          "type": "multiscale",
+          "id": "000003",
+          "name": "nuclei",
+          "ref": {
+            "steps": [
+              {
+                "type": "zarr",
+                "path": "./nuclei"
+              }
+            ]
+          },
+          "traits": [
+            {
+              "type": "labels",
+              "source": [
+                {
+                  "steps": [
+                    {
+                      "type": "id",
+                      "id": "000002"
+                    }
+                  ]
+                }
+              ],
+              "label_attributes": [
+                {
+                  "label_value": 1,
+                  "rgba": [
+                    255,
+                    0,
+                    0,
+                    255
+                  ]
+                },
+                {
+                  "label_value": 2,
+                  "rgba": [
+                    0,
+                    255,
+                    0,
+                    255
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

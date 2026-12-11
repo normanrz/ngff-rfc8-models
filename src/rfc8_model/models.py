@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Annotated, ClassVar, Literal, Self
+from typing import Annotated, Literal, Self
 
 from pydantic import (
     MISSING,
@@ -52,6 +52,10 @@ class IdLocatorStep(BaseModel):
 
 
 class CustomLocatorStep(BaseModel):
+    # Fields, and which results of a previous step the step accepts and
+    # produces, are defined by the extension.
+    model_config = ConfigDict(extra="allow")
+
     type: Type
 
 
@@ -65,58 +69,70 @@ LocatorStep = Annotated[
 ]
 
 
+_BUILTIN_STEPS = (RelativeLocatorStep, ZarrLocatorStep, JsonLocatorStep, IdLocatorStep)
+
+
 class Locator(BaseModel):
+    # Each step is applied to the result of the previous step (the first one to
+    # the location and document containing the locator). The locator locates
+    # the result of its last step.
     steps: Annotated[tuple[LocatorStep, ...], Field(min_length=1)]
 
     @model_validator(mode="after")
-    def _id_step_only_last(self) -> Self:
-        if any(isinstance(step, IdLocatorStep) for step in self.steps[:-1]):
-            raise ValueError("an `id` step may only be the last step of a locator")
+    def _steps_accept_previous_result(self) -> Self:
+        # An `id` step produces a declaration, and no built-in step type can be
+        # applied to a declaration. A custom step type may accept one, which
+        # cannot be checked here.
+        for prev, step in zip(self.steps, self.steps[1:]):
+            if isinstance(prev, IdLocatorStep) and isinstance(step, _BUILTIN_STEPS):
+                raise ValueError(
+                    f"a `{step.type}` step cannot be applied to the result of an `id` step"
+                )
         return self
 
     @property
-    def has_id_step(self) -> bool:
+    def ends_with_id_step(self) -> bool:
         return isinstance(self.steps[-1], IdLocatorStep)
 
 
-def _no_id_step(locator: Locator) -> Locator:
-    if locator.has_id_step:
-        raise ValueError("this locator must not contain an `id` step")
+def _locates_array(locator: Locator) -> Locator:
+    # The locator must locate a Zarr array; an `id` step results in a declaration.
+    if locator.ends_with_id_step:
+        raise ValueError("a locator ending with an `id` step cannot locate a Zarr array")
     return locator
 
 
-ArrayLocator = Annotated[Locator, AfterValidator(_no_id_step)]
+ArrayLocator = Annotated[Locator, AfterValidator(_locates_array)]
 
 
 class _CoordinateSystemAxis(BaseModel):
-    id: Id
-    name: Name | MISSING = MISSING
-    unit: str | MISSING  # SHOULD
+    name: Name
+    unit: str | MISSING = MISSING  # SHOULD
     discrete: bool | MISSING = MISSING  # MAY
     long_name: Name | MISSING = MISSING  # MAY
 
 
-class ArrayCoordinateSystemAxis(BaseModel):
+class ArrayCoordinateSystemAxis(_CoordinateSystemAxis):
     type: Literal["array"]
 
 
-class SpaceCoordinateSystemAxis(BaseModel):
+class SpaceCoordinateSystemAxis(_CoordinateSystemAxis):
     type: Literal["space"]
 
 
-class TimeCoordinateSystemAxis(BaseModel):
+class TimeCoordinateSystemAxis(_CoordinateSystemAxis):
     type: Literal["time"]
 
 
-class ChannelCoordinateSystemAxis(BaseModel):
+class ChannelCoordinateSystemAxis(_CoordinateSystemAxis):
     type: Literal["channel"]
 
 
-class CoordinateCoordinateSystemAxis(BaseModel):
+class CoordinateCoordinateSystemAxis(_CoordinateSystemAxis):
     type: Literal["coordinate"]
 
 
-class DisplacementCoordinateSystemAxis(BaseModel):
+class DisplacementCoordinateSystemAxis(_CoordinateSystemAxis):
     type: Literal["displacement"]
 
 
@@ -137,6 +153,7 @@ CoordinateSystemAxis = Annotated[
 
 
 class CoordinateSystem(BaseModel):
+    type: Literal["coordinate_system"] = "coordinate_system"
     id: Id
     name: Name | MISSING = MISSING
     axes: list[CoordinateSystemAxis]
@@ -157,9 +174,9 @@ class ScaleCoordinateTransformation(_CoordinateTransformation):
     scale: tuple[float, ...]
 
 
-class TranslateCoordinateTransformation(_CoordinateTransformation):
-    type: Literal["translate"] = "translate"
-    translate: tuple[float, ...]
+class TranslationCoordinateTransformation(_CoordinateTransformation):
+    type: Literal["translation"] = "translation"
+    translation: tuple[float, ...]
 
 
 class AffineCoordinateTransformation(_CoordinateTransformation):
@@ -168,13 +185,15 @@ class AffineCoordinateTransformation(_CoordinateTransformation):
 
 
 class CustomCoordinateTransformation(_CoordinateTransformation):
+    model_config = ConfigDict(extra="allow")
+
     type: Type
 
 
 CoordinateTransformation = Annotated[
     IdentityCoordinateTransformation
     | ScaleCoordinateTransformation
-    | TranslateCoordinateTransformation
+    | TranslationCoordinateTransformation
     | AffineCoordinateTransformation
     | CustomCoordinateTransformation,
     OpenTypeUnion(),
@@ -186,27 +205,24 @@ class ScaleDownsamplingCoordinateTransformation(BaseModel):
     scale: tuple[float, ...]
 
 
-class TranslateDownsamplingCoordinateTransformation(BaseModel):
-    type: Literal["translate"] = "translate"
-    translate: tuple[float, ...]
+class TranslationDownsamplingCoordinateTransformation(BaseModel):
+    type: Literal["translation"] = "translation"
+    translation: tuple[float, ...]
 
 
 class MultiscaleNodeArray(BaseModel):
-    type: Literal["singlescale"] = "singlescale"  # ??
-    id: Id | MISSING = MISSING
     name: Name | MISSING = MISSING
     ref: ArrayLocator | MISSING = MISSING
-    downsamplingTransformations: (
+    # A single `scale`, or a `scale` followed by a `translation`. Required on
+    # every array except the highest-resolution one (see MultiscaleNode).
+    downsampling_transformations: (
         tuple[ScaleDownsamplingCoordinateTransformation]
         | tuple[
             ScaleDownsamplingCoordinateTransformation,
-            TranslateDownsamplingCoordinateTransformation,
+            TranslationDownsamplingCoordinateTransformation,
         ]
-        | tuple[
-            TranslateDownsamplingCoordinateTransformation,
-            ScaleDownsamplingCoordinateTransformation,
-        ]
-    )
+        | MISSING
+    ) = MISSING
 
 
 class MultiscaleNode(BaseModel):
@@ -217,6 +233,14 @@ class MultiscaleNode(BaseModel):
     coordinate_systems: tuple[CoordinateSystem, ...]
     coordinate_transformations: tuple[CoordinateTransformation, ...]
     traits: tuple[Trait, ...] | MISSING = MISSING
+
+    @model_validator(mode="after")
+    def _lower_levels_have_downsampling(self) -> Self:
+        if any(a.downsampling_transformations is MISSING for a in self.data[1:]):
+            raise ValueError(
+                "all but the highest-resolution array need `downsampling_transformations`"
+            )
+        return self
 
 
 class CollectionNode(BaseModel):
@@ -238,16 +262,6 @@ class CustomNode(BaseModel):
     traits: tuple[Trait, ...] | MISSING = MISSING
 
 
-def _not_same_document(locator: Locator) -> Locator:
-    # A node reference must not locate a node in its own metadata document.
-    if len(locator.steps) == 1 and locator.has_id_step:
-        raise ValueError("a node reference must not consist of only an `id` step")
-    return locator
-
-
-NodeLocator = Annotated[Locator, AfterValidator(_not_same_document)]
-
-
 class _NodeReference(BaseModel):
     # A node reference has exactly these fields, and none of the body fields of
     # its node type. `name` and `traits` apply in the context of the
@@ -257,7 +271,10 @@ class _NodeReference(BaseModel):
 
     id: Id  # may differ from the referenced node's id
     name: Name | MISSING = MISSING
-    ref: NodeLocator
+    # Locates the content node of a metadata document or a node declared in
+    # the same or another document, e.g. with a final `id` step. Same-document
+    # references are allowed; only cycles are errors (not checked here).
+    ref: Locator
     traits: tuple[Trait, ...] | MISSING = MISSING
 
 
@@ -273,34 +290,20 @@ class CustomNodeReference(_NodeReference):
     type: Type
 
 
-TraitUsage = Literal["node", "document"]
-
-
 class SceneTrait(BaseModel):
-    # May be used on nodes and as a document trait on the OME-Zarr envelope.
-    usable_on: ClassVar[frozenset[TraitUsage]] = frozenset({"node", "document"})
-
     type: Literal["scene"] = "scene"
     coordinate_systems: tuple[CoordinateSystem, ...] | MISSING = MISSING
     coordinate_transformations: tuple[CoordinateTransformation, ...]
 
 
 class CustomTrait(BaseModel):
-    # Custom trait types are node-only unless their extension states that they
-    # may be used on the envelope. That opt-in is not visible in the document
-    # itself, so it cannot be checked here.
-    usable_on: ClassVar[frozenset[TraitUsage]] = frozenset({"node"})
+    model_config = ConfigDict(extra="allow")
 
     type: Type
 
 
+# Any trait type may be used on a node and on the OME-Zarr envelope.
 Trait = Annotated[SceneTrait | CustomTrait, OpenTypeUnion()]
-
-# Traits in the `traits` field of the OME-Zarr envelope. They apply to the
-# metadata document, not to its content node: they don't move with the content
-# node and are not merged into the traits of node references. IDs declared in
-# them share the document's ID namespace with the content node.
-DocumentTrait = Annotated[SceneTrait | CustomTrait, OpenTypeUnion()]
 
 NodeDefinition = Annotated[
     MultiscaleNode | CollectionNode | CustomNode, OpenTypeUnion()
