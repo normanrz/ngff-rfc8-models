@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from pydantic import MISSING, BaseModel, Field, StringConstraints
+from pydantic import MISSING, AfterValidator, BaseModel, Field, StringConstraints
 
 from .models import Name
 
@@ -18,11 +18,23 @@ class ExtensionManifestSchema(BaseModel):
     url: URL
 
 
-class ExtensionManifest(BaseModel):
-    id: URI | str  # Maybe rename?
+class Extension(BaseModel):
+    id: URI | str  # SHOULD be an absolute URI; unique within the manifest
     version: Version
     name: Name | MISSING = MISSING
     description: NonEmpty | MISSING = MISSING
-    must_understand: bool = False
+    # Readers that don't support an `important` extension MUST warn. It does
+    # not change how unknown types are handled; that's up to the extension point.
+    important: bool | MISSING = MISSING  # default false
     homepage: URL | MISSING = MISSING
-    schemas: list[ExtensionManifestSchema] = Field(default_factory=list)
+    schemas: Annotated[tuple[ExtensionManifestSchema, ...], Field(min_length=1)]
+
+
+def _unique_ids(manifest: tuple[Extension, ...]) -> tuple[Extension, ...]:
+    ids = [ext.id for ext in manifest]
+    if len(ids) != len(set(ids)):
+        raise ValueError("extension ids must be unique within the manifest")
+    return manifest
+
+
+ExtensionManifest = Annotated[tuple[Extension, ...], AfterValidator(_unique_ids)]

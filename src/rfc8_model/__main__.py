@@ -1,6 +1,9 @@
+import json
+from pathlib import Path
 from uuid import uuid7
 
-from rfc8_model.aux import StandaloneJson, ZarrJson
+from rfc8_model.aux import OmeAttributes, StandaloneJson, ZarrJson
+from rfc8_model.extensions import Extension
 from rfc8_model.models import (
     AffineCoordinateTransformation,
     CollectionNode,
@@ -21,23 +24,28 @@ from rfc8_model.models import (
     ZarrLocatorStep,
 )
 
+# Extension used by the custom trait in the `experiment` example.
+EXTENSION = {
+    "id": "https://viewer-a.example.com/settings/",
+    "version": "1.0",
+    "name": "Viewer A settings",
+    "important": False,
+    "schemas": [
+        {"type": "jsonschema", "url": "https://viewer-a.example.com/settings/1.0/schema.json"}
+    ],
+}
+
 multiscale_zarr_group = ZarrJson.with_ome(
     MultiscaleNode(
         id=str(uuid7()),
         coordinate_systems=(),
         coordinate_transformations=(),
         data=(
-            MultiscaleNodeArray(
-                ref=Locator(steps=(ZarrLocatorStep(path="s0"),)),
-                downsamplingTransformations=(
-                    ScaleDownsamplingCoordinateTransformation(
-                        scale=(1.0, 1.0, 1.0, 1.0)
-                    ),
-                )
-            ),
+            # the highest-resolution array needs no downsampling transformations
+            MultiscaleNodeArray(ref=Locator(steps=(ZarrLocatorStep(path="s0"),))),
             MultiscaleNodeArray(
                 ref=Locator(steps=(ZarrLocatorStep(path="s1"),)),
-                downsamplingTransformations=(
+                downsampling_transformations=(
                     ScaleDownsamplingCoordinateTransformation(
                         scale=(1.0, 2.0, 2.0, 2.0)
                     ),
@@ -88,13 +96,16 @@ brain_zarr_group = ZarrJson.with_ome(
             CoordinateSystem(
                 id="000002",
                 name="physical",
-                axes=[SpaceCoordinateSystemAxis(type="space")] * 3,
+                axes=[
+                    SpaceCoordinateSystemAxis(type="space", name=n, unit="micrometer")
+                    for n in "zyx"
+                ],
             ),
         ),
         data=(
             MultiscaleNodeArray(
                 ref=Locator(steps=(ZarrLocatorStep(path="s0"),)),
-                downsamplingTransformations=(
+                downsampling_transformations=(
                     ScaleDownsamplingCoordinateTransformation(scale=(1.0, 1.0, 1.0)),
                 )
             ),
@@ -114,7 +125,10 @@ brain_zarr_group = ZarrJson.with_ome(
                 CoordinateSystem(
                     id="000004",
                     name="atlas",
-                    axes=[SpaceCoordinateSystemAxis(type="space")] * 3,
+                    axes=[
+                    SpaceCoordinateSystemAxis(type="space", name=n, unit="micrometer")
+                    for n in "zyx"
+                ],
                 ),
             ),
             coordinate_transformations=(
@@ -198,7 +212,10 @@ experiment_zarr_group = ZarrJson.with_ome(
                             CoordinateSystem(
                                 id="000004",
                                 name="physical",
-                                axes=[SpaceCoordinateSystemAxis(type="space")] * 2,
+                                axes=[
+                                    SpaceCoordinateSystemAxis(type="space", name=n)
+                                    for n in "yx"
+                                ],
                             ),
                         ),
                         coordinate_transformations=(
@@ -211,7 +228,7 @@ experiment_zarr_group = ZarrJson.with_ome(
                         data=(
                             MultiscaleNodeArray(
                                 ref=Locator(steps=(ZarrLocatorStep(path="A1/s0"),)),
-                                downsamplingTransformations=(
+                                downsampling_transformations=(
                                     ScaleDownsamplingCoordinateTransformation(
                                         scale=(1.0, 1.0)
                                     ),
@@ -241,11 +258,13 @@ experiment_zarr_group = ZarrJson.with_ome(
                 traits=(
                     CustomTrait(
                         type="https://viewer-a.example.com/settings/Layer",
+                        contrast_limits=[110, 3800],
                     ),
                 ),
             ),
         ),
-    )
+    ),
+    extension_manifest=(Extension.model_validate(EXTENSION),),
 )
 
 print(repr(multiscale_zarr_group))
@@ -266,21 +285,13 @@ for doc in (
 ):
     assert type(doc).model_validate_json(doc.model_dump_json()) == doc
 
-# Locator rules: an `id` step may only come last, and array locators have none.
+# Locator rules: steps must accept the previous step's result, and array
+# locators must locate a Zarr array.
 for bad in (
     lambda: Locator(steps=()),
     lambda: Locator(steps=(IdLocatorStep(id="a"), ZarrLocatorStep(path="b"))),
-    lambda: MultiscaleNodeArray(
-        ref=Locator(steps=(IdLocatorStep(id="a"),)),
-        downsamplingTransformations=(
-            ScaleDownsamplingCoordinateTransformation(scale=(1.0,)),
-        ),
-    ),
+    lambda: MultiscaleNodeArray(ref=Locator(steps=(IdLocatorStep(id="a"),))),
     lambda: ZarrLocatorStep(path="../raw"),
-    # a node reference must not locate a node in its own document
-    lambda: MultiscaleNodeReference(
-        id="a", ref=Locator(steps=(IdLocatorStep(id="b"),))
-    ),
     # a node reference must not carry the body fields of its node type
     lambda: MultiscaleNodeReference.model_validate(
         {
@@ -289,6 +300,22 @@ for bad in (
             "data": [],
         }
     ),
+    # all but the highest-resolution array need downsampling transformations
+    lambda: MultiscaleNode(
+        id="a",
+        coordinate_systems=(),
+        coordinate_transformations=(),
+        data=(MultiscaleNodeArray(), MultiscaleNodeArray()),
+    ),
+    # extension ids are unique within the manifest, and schemas are required
+    lambda: OmeAttributes.model_validate(
+        {
+            "version": "0.x",
+            "extension_manifest": [EXTENSION, EXTENSION],
+            "content": multiscale_zarr_group.attributes.ome.content,
+        }
+    ),
+    lambda: Extension.model_validate({"id": "https://x.example/", "version": "1"}),
 ):
     try:
         bad()
@@ -296,3 +323,23 @@ for bad in (
         pass
     else:
         raise AssertionError("expected a validation error")
+
+# Allowed: same-document node references, and custom steps after an `id` step
+# (a custom step type may accept a declaration).
+MultiscaleNodeReference(id="a", ref=Locator(steps=(IdLocatorStep(id="b"),)))
+Locator.model_validate(
+    {
+        "steps": [
+            {"type": "id", "id": "a"},
+            {"type": "https://ngff.example.org/jsonpath/", "expr": "$.name"},
+        ]
+    }
+)
+
+# The examples in ome/ngff-rfc8-revisions validate and round-trip unchanged.
+upstream_examples = Path(__file__).parents[2] / "examples" / "upstream"
+for path in sorted(upstream_examples.glob("*.json")):
+    raw = json.loads(path.read_text())
+    doc = StandaloneJson.model_validate(raw)
+    assert json.loads(doc.model_dump_json()) == raw, path.name
+    print(f"validated {path.name}")

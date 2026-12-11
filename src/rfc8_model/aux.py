@@ -5,13 +5,16 @@ from typing import Literal, Self
 from pydantic import MISSING, BaseModel
 
 from .extensions import ExtensionManifest
-from .models import DocumentTrait, Node
+from .models import Trait, Node
 
 
 class OmeAttributes(BaseModel):
-    version: Literal["0.9dev42"] = "0.9dev42"
+    version: str = "0.9dev42"
     extension_manifest: ExtensionManifest | MISSING = MISSING
-    traits: tuple[DocumentTrait, ...] | MISSING = MISSING
+    # Traits of the metadata document, not of its content node: they don't
+    # move with the content node and are not merged into node references.
+    # IDs declared in them share the document's ID namespace.
+    traits: tuple[Trait, ...] | MISSING = MISSING
     content: Node
 
 
@@ -26,10 +29,15 @@ class ZarrJson(BaseModel):
 
     @classmethod
     def with_ome(
-        cls, node: Node, traits: tuple[DocumentTrait, ...] | MISSING = MISSING
+        cls,
+        node: Node,
+        traits: tuple[Trait, ...] | MISSING = MISSING,
+        extension_manifest: ExtensionManifest | MISSING = MISSING,
     ) -> Self:
         return cls(
-            attributes=Attributes(ome=OmeAttributes(content=node, traits=traits))
+            attributes=Attributes(ome=OmeAttributes(
+            content=node, traits=traits, extension_manifest=extension_manifest
+        ))
         )
 
     @property
@@ -42,9 +50,14 @@ class StandaloneJson(BaseModel):
 
     @classmethod
     def with_ome(
-        cls, node: Node, traits: tuple[DocumentTrait, ...] | MISSING = MISSING
+        cls,
+        node: Node,
+        traits: tuple[Trait, ...] | MISSING = MISSING,
+        extension_manifest: ExtensionManifest | MISSING = MISSING,
     ) -> Self:
-        return cls(ome=OmeAttributes(content=node, traits=traits))
+        return cls(ome=OmeAttributes(
+            content=node, traits=traits, extension_manifest=extension_manifest
+        ))
 
     @property
     def path(self) -> str:
