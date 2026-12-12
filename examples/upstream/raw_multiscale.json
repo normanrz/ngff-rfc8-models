@@ -1,0 +1,92 @@
+{
+  "ome": {
+    "version": "0.9dev4",
+    "content": {
+      "type": "multiscale",
+      "id": "000002",
+      "name": "raw",
+      "coordinate_systems": [
+        {
+          "type": "coordinate_system",
+          "id": "000005",
+          "name": "physical",
+          "axes": [
+            {
+              "name": "z",
+              "type": "space",
+              "unit": "micrometer"
+            },
+            {
+              "name": "y",
+              "type": "space",
+              "unit": "micrometer"
+            },
+            {
+              "name": "x",
+              "type": "space",
+              "unit": "micrometer"
+            }
+          ]
+        }
+      ],
+      "coordinate_transformations": [
+        {
+          "input": {
+            "steps": [
+              {
+                "type": "id",
+                "id": "000002"
+              }
+            ]
+          },
+          "output": {
+            "steps": [
+              {
+                "type": "id",
+                "id": "000005"
+              }
+            ]
+          },
+          "type": "scale",
+          "scale": [
+            0.5,
+            0.1,
+            0.1
+          ]
+        }
+      ],
+      "data": [
+        {
+          "ref": {
+            "steps": [
+              {
+                "type": "zarr",
+                "path": "./s0"
+              }
+            ]
+          }
+        },
+        {
+          "ref": {
+            "steps": [
+              {
+                "type": "zarr",
+                "path": "./s1"
+              }
+            ]
+          },
+          "downsampling_transformations": [
+            {
+              "type": "scale",
+              "scale": [
+                1.0,
+                2.0,
+                2.0
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

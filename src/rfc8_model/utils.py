@@ -43,7 +43,8 @@ class OpenTypeUnion:
                 t = value.get("type")
             else:
                 t = getattr(value, "type", None)
-            return t if t in tags else _CUSTOM_TAG
+            # Non-string types go to the custom member, whose `type` check fails.
+            return t if isinstance(t, str) and t in tags else _CUSTOM_TAG
 
         choices: dict[str, CoreSchema] = {
             value: handler.generate_schema(model) for value, model in tags.items()
