@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "id": {
+    "name": "simple",
+    "team": ""
+  },
+  "scale": {
+    "factor": [
+      11.24,
+      11.24,
+      28.0
+    ],
+    "unit": "nanometer"
+  },
+  "dataLayers": [
+    {
+      "name": "color",
+      "category": "color",
+      "dataFormat": "zarr3",
+      "boundingBox": {
+        "topLeft": [
+          0,
+          0,
+          0
+        ],
+        "width": 512,
+        "height": 512,
+        "depth": 256
+      },
+      "elementClass": "uint8",
+      "numChannels": 1,
+      "mags": [
+        {
+          "mag": [
+            1,
+            1,
+            1
+          ],
+          "path": "./color/1"
+        },
+        {
+          "mag": [
+            2,
+            2,
+            2
+          ],
+          "path": "./color/2"
+        },
+        {
+          "mag": [
+            4,
+            4,
+            4
+          ],
+          "path": "./color/4"
+        }
+      ]
+    },
+    {
+      "name": "segmentation",
+      "category": "segmentation",
+      "dataFormat": "zarr3",
+      "boundingBox": {
+        "topLeft": [
+          0,
+          0,
+          0
+        ],
+        "width": 512,
+        "height": 512,
+        "depth": 256
+      },
+      "elementClass": "uint32",
+      "numChannels": 1,
+      "largestSegmentId": 1023,
+      "mags": [
+        {
+          "mag": [
+            1,
+            1,
+            1
+          ],
+          "path": "./segmentation/1"
+        },
+        {
+          "mag": [
+            2,
+            2,
+            2
+          ],
+          "path": "./segmentation/2"
+        }
+      ]
+    }
+  ]
+}

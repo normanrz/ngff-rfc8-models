@@ -205,3 +205,15 @@ def test_roundtrip_reports_dropped_fields(full: Path) -> None:
     (full / "datasource-properties.json").write_text(json.dumps(props))
     (failure,) = roundtrip(full)
     assert '-      "unknownField": 1' in failure
+
+
+EXAMPLES = Path(__file__).parent.parent / "examples" / "webknossos"
+
+
+@pytest.mark.parametrize("name", sorted(p.name for p in EXAMPLES.iterdir() if p.is_dir()))
+def test_examples_are_up_to_date(name: str) -> None:
+    root = EXAMPLES / name
+    read = fs_reader(root)
+    for rel, doc in wk_to_ome(json.loads((root / "datasource-properties.json").read_text()), read).items():
+        assert read(rel) == doc, f"{name}/{rel} is stale; run `uv run wk-roundtrip wk2ome {root}`"
+    assert roundtrip(root) == []

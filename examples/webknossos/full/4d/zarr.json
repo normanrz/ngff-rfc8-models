@@ -1,0 +1,122 @@
+{
+  "zarr_format": 3,
+  "node_type": "group",
+  "attributes": {
+    "ome": {
+      "version": "0.9dev42",
+      "content": {
+        "type": "multiscale",
+        "id": "4d",
+        "name": "4d",
+        "data": [
+          {
+            "name": "1",
+            "ref": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./1"
+                }
+              ]
+            },
+            "downsampling_transformations": [
+              {
+                "type": "scale",
+                "scale": [
+                  1.0,
+                  1.0,
+                  1.0,
+                  1.0,
+                  1.0
+                ]
+              }
+            ]
+          },
+          {
+            "name": "2",
+            "ref": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./2"
+                }
+              ]
+            },
+            "downsampling_transformations": [
+              {
+                "type": "scale",
+                "scale": [
+                  1.0,
+                  1.0,
+                  2.0,
+                  2.0,
+                  2.0
+                ]
+              }
+            ]
+          }
+        ],
+        "coordinate_systems": [
+          {
+            "type": "coordinate_system",
+            "id": "4d.physical",
+            "name": "physical",
+            "axes": [
+              {
+                "name": "c",
+                "type": "channel"
+              },
+              {
+                "name": "t",
+                "type": "time"
+              },
+              {
+                "name": "z",
+                "unit": "nanometer",
+                "type": "space"
+              },
+              {
+                "name": "y",
+                "unit": "nanometer",
+                "type": "space"
+              },
+              {
+                "name": "x",
+                "unit": "nanometer",
+                "type": "space"
+              }
+            ]
+          }
+        ],
+        "coordinate_transformations": [
+          {
+            "input": {
+              "steps": [
+                {
+                  "type": "id",
+                  "id": "4d"
+                }
+              ]
+            },
+            "output": {
+              "steps": [
+                {
+                  "type": "id",
+                  "id": "4d.physical"
+                }
+              ]
+            },
+            "type": "scale",
+            "scale": [
+              1.0,
+              1.0,
+              28.0,
+              11.24,
+              11.24
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

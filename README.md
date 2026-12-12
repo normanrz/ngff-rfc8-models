@@ -15,6 +15,8 @@ uv run wk-roundtrip roundtrip path/to/dataset  # WK -> OME -> WK and OME -> WK -
 uv run wk-roundtrip schema                     # JSON schema of the extension
 ```
 
+Examples are in [`examples/webknossos`](examples/webknossos).
+
 Anything core RFC-8 cannot express uses the `https://omezarr.webknossos.org/v1/` extension
 (`src/rfc8_model/webknossos.py`, schema in `extensions/omezarr.webknossos.org/v1/schema.json`):
 

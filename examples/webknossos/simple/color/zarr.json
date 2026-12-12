@@ -1,0 +1,137 @@
+{
+  "zarr_format": 3,
+  "node_type": "group",
+  "attributes": {
+    "ome": {
+      "version": "0.9dev42",
+      "content": {
+        "type": "multiscale",
+        "id": "color",
+        "name": "color",
+        "data": [
+          {
+            "name": "1",
+            "ref": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./1"
+                }
+              ]
+            },
+            "downsampling_transformations": [
+              {
+                "type": "scale",
+                "scale": [
+                  1.0,
+                  1.0,
+                  1.0,
+                  1.0
+                ]
+              }
+            ]
+          },
+          {
+            "name": "2",
+            "ref": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./2"
+                }
+              ]
+            },
+            "downsampling_transformations": [
+              {
+                "type": "scale",
+                "scale": [
+                  1.0,
+                  2.0,
+                  2.0,
+                  2.0
+                ]
+              }
+            ]
+          },
+          {
+            "name": "4",
+            "ref": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./4"
+                }
+              ]
+            },
+            "downsampling_transformations": [
+              {
+                "type": "scale",
+                "scale": [
+                  1.0,
+                  4.0,
+                  4.0,
+                  4.0
+                ]
+              }
+            ]
+          }
+        ],
+        "coordinate_systems": [
+          {
+            "type": "coordinate_system",
+            "id": "color.physical",
+            "name": "physical",
+            "axes": [
+              {
+                "name": "c",
+                "type": "channel"
+              },
+              {
+                "name": "x",
+                "unit": "nanometer",
+                "type": "space"
+              },
+              {
+                "name": "y",
+                "unit": "nanometer",
+                "type": "space"
+              },
+              {
+                "name": "z",
+                "unit": "nanometer",
+                "type": "space"
+              }
+            ]
+          }
+        ],
+        "coordinate_transformations": [
+          {
+            "input": {
+              "steps": [
+                {
+                  "type": "id",
+                  "id": "color"
+                }
+              ]
+            },
+            "output": {
+              "steps": [
+                {
+                  "type": "id",
+                  "id": "color.physical"
+                }
+              ]
+            },
+            "type": "scale",
+            "scale": [
+              1.0,
+              11.24,
+              11.24,
+              28.0
+            ]
+          }
+        ]
+      }
+    }
+  }
+}
