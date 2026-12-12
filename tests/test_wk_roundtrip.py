@@ -186,7 +186,7 @@ def test_derivable_values_are_not_stored(full: Path) -> None:
     assert f"{EXT}#layer" not in {tr["type"] for tr in color["traits"]}
     seg = docs["segmentation/zarr.json"]["attributes"]["ome"]["content"]
     (layer,) = [tr for tr in seg["traits"] if tr["type"] == f"{EXT}#layer"]
-    assert set(layer) == {"type", "boundingBox"}
+    assert set(layer) == {"type", "bounding_box"}
 
 
 def test_cli_writes_files(full: Path) -> None:

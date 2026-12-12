@@ -35,6 +35,9 @@ MANIFEST = Extension(
     schemas=[ExtensionManifestSchema(type="jsonschema", url=SCHEMA_URL)],
 )
 
+# Field names are snake_case. Object values (bounding boxes, attachments,
+# view configurations, ...) are copied verbatim from WEBKNOSSOS and keep its
+# camelCase keys.
 JsonObject = dict[str, Any]
 
 
@@ -52,33 +55,33 @@ class Dataset(_Ext):
     # legacy `id` object of datasource-properties.json, kept verbatim
     id: JsonObject | MISSING = MISSING
     # only written when the dataset has no layers to carry the voxel size
-    voxelSize: JsonObject | MISSING = MISSING
+    voxel_size: JsonObject | MISSING = MISSING
 
 
 class ViewConfiguration(_Ext):
     """On a collection (dataset) or multiscale (layer): viewer defaults."""
 
     type: Literal[f"{EXT}#view_configuration"] = f"{EXT}#view_configuration"
-    defaultViewConfiguration: JsonObject
+    default_view_configuration: JsonObject
 
 
 class Layer(_Ext):
     """On a multiscale: layer properties that differ from what the arrays imply.
 
     A reader derives each field from the highest-resolution array. That gives
-    `boundingBox` (origin 0, size = array shape), `elementClass` (from the
-    data type), `numChannels` (length of the channel axis) and the
-    `additionalAxes` bounds (0 to the array shape). A field is present only
+    `bounding_box` (origin 0, size = array shape), `element_class` (from the
+    data type), `num_channels` (length of the channel axis) and the
+    `additional_axes` bounds (0 to the array shape). A field is present only
     when its value differs from the derived one. `null` means "explicitly
     absent".
     """
 
     type: Literal[f"{EXT}#layer"] = f"{EXT}#layer"
-    boundingBox: JsonObject | None | MISSING = MISSING
-    elementClass: str | None | MISSING = MISSING
-    numChannels: int | None | MISSING = MISSING
-    additionalAxes: list[JsonObject] | None | MISSING = MISSING
-    channelIndex: int | MISSING = MISSING
+    bounding_box: JsonObject | None | MISSING = MISSING
+    element_class: str | None | MISSING = MISSING
+    num_channels: int | None | MISSING = MISSING
+    additional_axes: list[JsonObject] | None | MISSING = MISSING
+    channel_index: int | MISSING = MISSING
 
 
 class Segmentation(_Ext):
@@ -88,7 +91,7 @@ class Segmentation(_Ext):
     """
 
     type: Literal[f"{EXT}#segmentation"] = f"{EXT}#segmentation"
-    largestSegmentId: int | JsonObject | None | MISSING = MISSING
+    largest_segment_id: int | JsonObject | None | MISSING = MISSING
     mappings: list[str] | MISSING = MISSING
     attachments: JsonObject | MISSING = MISSING
 

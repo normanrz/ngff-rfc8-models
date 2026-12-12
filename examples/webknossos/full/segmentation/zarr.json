@@ -105,7 +105,7 @@
         "traits": [
           {
             "type": "https://omezarr.webknossos.org/v1#layer",
-            "boundingBox": {
+            "bounding_box": {
               "topLeft": [
                 10,
                 20,
@@ -118,7 +118,7 @@
           },
           {
             "type": "https://omezarr.webknossos.org/v1#segmentation",
-            "largestSegmentId": {
+            "largest_segment_id": {
               "customJsonEncoding": "bigint",
               "value": "18446744073709551615"
             },

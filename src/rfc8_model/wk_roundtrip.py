@@ -267,6 +267,11 @@ def derive(layer: Json, axes: list[str], read: Reader) -> Json:
 OVERRIDABLE = ("boundingBox", "elementClass", "numChannels", "additionalAxes")
 
 
+def _snake(key: str) -> str:
+    """Extension field name for a WEBKNOSSOS key (``boundingBox`` -> ``bounding_box``)."""
+    return re.sub(r"(?<!^)(?=[A-Z])", "_", key).lower()
+
+
 # --------------------------------------------------------------------------
 # coordinate transformations (WK voxel space <-> RFC-8 physical space)
 # --------------------------------------------------------------------------
@@ -368,12 +373,13 @@ def wk_to_ome(props: Json, read: Reader) -> dict[str, Json]:
         if channel_index - {0}:
             overrides["channelIndex"] = channel_index.pop()
         if overrides:
-            traits.append(validate_ext({"type": t("layer"), **overrides}))
+            fields = {_snake(k): v for k, v in overrides.items()}
+            traits.append(validate_ext({"type": t("layer"), **fields}))
         if layer["category"] == "segmentation":
             seg: Json = {"type": t("segmentation")}
             for key in ("largestSegmentId", "mappings"):
                 if key in layer:
-                    seg[key] = layer[key]
+                    seg[_snake(key)] = layer[key]
             if layer.get("attachments"):
                 att = copy.deepcopy(layer["attachments"])
                 for v in att.values():
@@ -388,7 +394,7 @@ def wk_to_ome(props: Json, read: Reader) -> dict[str, Json]:
                 validate_ext(
                     {
                         "type": t("view_configuration"),
-                        "defaultViewConfiguration": layer["defaultViewConfiguration"],
+                        "default_view_configuration": layer["defaultViewConfiguration"],
                     }
                 )
             )
@@ -458,7 +464,7 @@ def wk_to_ome(props: Json, read: Reader) -> dict[str, Json]:
 
     dataset_trait: Json = {"type": t("dataset"), "id": p["id"]}
     if not p["dataLayers"]:
-        dataset_trait["voxelSize"] = voxel
+        dataset_trait["voxel_size"] = voxel
     root_traits: list[Json] = [
         {
             "type": "scene",
@@ -477,7 +483,7 @@ def wk_to_ome(props: Json, read: Reader) -> dict[str, Json]:
     if p.get("defaultViewConfiguration"):
         root_traits.append(
             validate_ext(
-                {"type": t("view_configuration"), "defaultViewConfiguration": p["defaultViewConfiguration"]}
+                {"type": t("view_configuration"), "default_view_configuration": p["defaultViewConfiguration"]}
             )
         )
     docs["zarr.json"] = _zarr_group(
@@ -571,8 +577,8 @@ def ome_to_wk(read: Reader) -> Json:
             mag: Json = {"mag": [round(ds["scale"][axes.index(a)]) for a in SPACE], "path": path}
             if axes != DEFAULT_AXES:
                 mag["axisOrder"] = {a: i for i, a in enumerate(axes) if a in ("c", *SPACE)}
-            if "channelIndex" in lt:
-                mag["channelIndex"] = lt["channelIndex"]
+            if "channel_index" in lt:
+                mag["channelIndex"] = lt["channel_index"]
             mags.append(mag)
 
         layer: Json = {
@@ -583,7 +589,7 @@ def ome_to_wk(read: Reader) -> Json:
         }
         derived = derive(layer, axes, read)
         for key in OVERRIDABLE:
-            value = lt[key] if key in lt else derived.get(key)
+            value = lt[_snake(key)] if _snake(key) in lt else derived.get(key)
             if value is not None:
                 layer[key] = value
         missing = [k for k in ("boundingBox", "elementClass") if k not in layer]
@@ -591,8 +597,8 @@ def ome_to_wk(read: Reader) -> Json:
             raise ValueError(f"{layer_dir}: cannot determine {missing} (no array metadata or trait)")
         if seg is not None:
             for key in ("largestSegmentId", "mappings"):
-                if key in seg:
-                    layer[key] = seg[key]
+                if _snake(key) in seg:
+                    layer[key] = seg[_snake(key)]
             if "attachments" in seg:
                 att = copy.deepcopy(seg["attachments"])
                 for v in att.values():
@@ -600,7 +606,7 @@ def ome_to_wk(read: Reader) -> Json:
                         a["path"] = _join(layer_dir, a["path"])
                 layer["attachments"] = att
         if t("view_configuration") in traits:
-            layer["defaultViewConfiguration"] = traits[t("view_configuration")]["defaultViewConfiguration"]
+            layer["defaultViewConfiguration"] = traits[t("view_configuration")]["default_view_configuration"]
         dirs[f"./{layer_dir}"] = len(layers)
         layers.append(layer)
 
@@ -608,8 +614,8 @@ def ome_to_wk(read: Reader) -> Json:
         voxel = scales[0]
         if any(sc != voxel for sc in scales[1:]):
             raise ValueError(f"layers disagree on voxel size: {scales}")
-    elif "voxelSize" in dataset_trait:
-        voxel = dataset_trait["voxelSize"]
+    elif "voxel_size" in dataset_trait:
+        voxel = dataset_trait["voxel_size"]
     else:
         raise ValueError("cannot determine voxel size")
 
@@ -632,7 +638,7 @@ def ome_to_wk(read: Reader) -> Json:
         "dataLayers": layers,
     }
     if t("view_configuration") in rtraits:
-        props["defaultViewConfiguration"] = rtraits[t("view_configuration")]["defaultViewConfiguration"]
+        props["defaultViewConfiguration"] = rtraits[t("view_configuration")]["default_view_configuration"]
     return props
 
 

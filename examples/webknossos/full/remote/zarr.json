@@ -108,7 +108,7 @@
         "traits": [
           {
             "type": "https://omezarr.webknossos.org/v1#layer",
-            "boundingBox": {
+            "bounding_box": {
               "topLeft": [
                 0,
                 0,
@@ -118,7 +118,7 @@
               "height": 64,
               "depth": 64
             },
-            "elementClass": "float"
+            "element_class": "float"
           }
         ]
       }

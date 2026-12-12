@@ -318,7 +318,7 @@
           },
           {
             "type": "https://omezarr.webknossos.org/v1#view_configuration",
-            "defaultViewConfiguration": {
+            "default_view_configuration": {
               "position": [
                 128,
                 128,

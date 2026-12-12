@@ -26,9 +26,9 @@ major version is part of the id:
 | Local name | Kind | Holds |
 |---|---|---|
 | `dataset` | trait on the collection | legacy `id`; voxel size if there are no layers |
-| `view_configuration` | trait on the collection or a multiscale | `defaultViewConfiguration` |
-| `layer` | trait on a multiscale | `boundingBox`, `elementClass`, `numChannels`, `additionalAxes`, `channelIndex`, only when they differ from what the mag-1 array's `zarr.json` implies |
-| `segmentation` | trait on a multiscale | marks a segmentation layer; `largestSegmentId`, `mappings`, `attachments` |
+| `view_configuration` | trait on the collection or a multiscale | `default_view_configuration` |
+| `layer` | trait on a multiscale | `bounding_box`, `element_class`, `num_channels`, `additional_axes`, `channel_index`, only when they differ from what the mag-1 array's `zarr.json` implies |
+| `segmentation` | trait on a multiscale | marks a segmentation layer; `largest_segment_id`, `mappings`, `attachments` |
 | `thin_plate_spline` | coordinate transformation | WEBKNOSSOS thin plate spline, in physical units |
 | `url` | locator step | absolute mag paths (`s3://…`, `https://…`), followed by a core `zarr` step |
 

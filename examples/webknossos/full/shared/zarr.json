@@ -105,9 +105,9 @@
         "traits": [
           {
             "type": "https://omezarr.webknossos.org/v1#layer",
-            "elementClass": "uint24",
-            "numChannels": 3,
-            "channelIndex": 3
+            "element_class": "uint24",
+            "num_channels": 3,
+            "channel_index": 3
           }
         ]
       }

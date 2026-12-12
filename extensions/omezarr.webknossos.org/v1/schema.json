@@ -18,9 +18,9 @@
           "title": "Id",
           "type": "object"
         },
-        "voxelSize": {
+        "voxel_size": {
           "additionalProperties": true,
-          "title": "Voxelsize",
+          "title": "Voxel Size",
           "type": "object"
         }
       },
@@ -29,7 +29,7 @@
     },
     "layer": {
       "additionalProperties": false,
-      "description": "On a multiscale: layer properties that differ from what the arrays imply.\n\nA reader derives each field from the highest-resolution array. That gives\n`boundingBox` (origin 0, size = array shape), `elementClass` (from the\ndata type), `numChannels` (length of the channel axis) and the\n`additionalAxes` bounds (0 to the array shape). A field is present only\nwhen its value differs from the derived one. `null` means \"explicitly\nabsent\".",
+      "description": "On a multiscale: layer properties that differ from what the arrays imply.\n\nA reader derives each field from the highest-resolution array. That gives\n`bounding_box` (origin 0, size = array shape), `element_class` (from the\ndata type), `num_channels` (length of the channel axis) and the\n`additional_axes` bounds (0 to the array shape). A field is present only\nwhen its value differs from the derived one. `null` means \"explicitly\nabsent\".",
       "properties": {
         "type": {
           "const": "https://omezarr.webknossos.org/v1#layer",
@@ -37,7 +37,7 @@
           "title": "Type",
           "type": "string"
         },
-        "boundingBox": {
+        "bounding_box": {
           "anyOf": [
             {
               "additionalProperties": true,
@@ -47,9 +47,9 @@
               "type": "null"
             }
           ],
-          "title": "Boundingbox"
+          "title": "Bounding Box"
         },
-        "elementClass": {
+        "element_class": {
           "anyOf": [
             {
               "type": "string"
@@ -58,9 +58,9 @@
               "type": "null"
             }
           ],
-          "title": "Elementclass"
+          "title": "Element Class"
         },
-        "numChannels": {
+        "num_channels": {
           "anyOf": [
             {
               "type": "integer"
@@ -69,9 +69,9 @@
               "type": "null"
             }
           ],
-          "title": "Numchannels"
+          "title": "Num Channels"
         },
-        "additionalAxes": {
+        "additional_axes": {
           "anyOf": [
             {
               "items": {
@@ -84,10 +84,10 @@
               "type": "null"
             }
           ],
-          "title": "Additionalaxes"
+          "title": "Additional Axes"
         },
-        "channelIndex": {
-          "title": "Channelindex",
+        "channel_index": {
+          "title": "Channel Index",
           "type": "integer"
         }
       },
@@ -104,7 +104,7 @@
           "title": "Type",
           "type": "string"
         },
-        "largestSegmentId": {
+        "largest_segment_id": {
           "anyOf": [
             {
               "type": "integer"
@@ -117,7 +117,7 @@
               "type": "null"
             }
           ],
-          "title": "Largestsegmentid"
+          "title": "Largest Segment Id"
         },
         "mappings": {
           "items": {
@@ -188,14 +188,14 @@
           "title": "Type",
           "type": "string"
         },
-        "defaultViewConfiguration": {
+        "default_view_configuration": {
           "additionalProperties": true,
-          "title": "Defaultviewconfiguration",
+          "title": "Default View Configuration",
           "type": "object"
         }
       },
       "required": [
-        "defaultViewConfiguration"
+        "default_view_configuration"
       ],
       "title": "ViewConfiguration",
       "type": "object"

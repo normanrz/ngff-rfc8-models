@@ -127,7 +127,7 @@
         "traits": [
           {
             "type": "https://omezarr.webknossos.org/v1#view_configuration",
-            "defaultViewConfiguration": {
+            "default_view_configuration": {
               "color": [
                 255,
                 0,
