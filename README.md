@@ -20,17 +20,17 @@ Examples are in [`examples/webknossos`](examples/webknossos).
 Anything core RFC-8 cannot express uses the `https://omezarr.webknossos.org/v1` extension
 (`src/rfc8_model/webknossos.py`, schema in `extensions/omezarr.webknossos.org/v1/schema.json`).
 Following [ome/ngff-rfc8-revisions#86](https://github.com/ome/ngff-rfc8-revisions/pull/86), its custom
-types are named `<extension id>#<local name>`, e.g. `https://omezarr.webknossos.org/v1#Layer`, and the
+types are named `<extension id>#<local name>`, e.g. `https://omezarr.webknossos.org/v1#layer`, and the
 major version is part of the id:
 
-| Type | Kind | Holds |
+| Local name | Kind | Holds |
 |---|---|---|
-| `Dataset` | trait on the collection | legacy `id`; voxel size if there are no layers |
-| `ViewConfiguration` | trait on the collection or a multiscale | `defaultViewConfiguration` |
-| `Layer` | trait on a multiscale | `boundingBox`, `elementClass`, `numChannels`, `additionalAxes`, `channelIndex`, only when they differ from what the mag-1 array's `zarr.json` implies |
-| `Segmentation` | trait on a multiscale | marks a segmentation layer; `largestSegmentId`, `mappings`, `attachments` |
-| `ThinPlateSpline` | coordinate transformation | WEBKNOSSOS thin plate spline, in physical units |
-| `Url` | locator step | absolute mag paths (`s3://…`, `https://…`), followed by a core `zarr` step |
+| `dataset` | trait on the collection | legacy `id`; voxel size if there are no layers |
+| `view_configuration` | trait on the collection or a multiscale | `defaultViewConfiguration` |
+| `layer` | trait on a multiscale | `boundingBox`, `elementClass`, `numChannels`, `additionalAxes`, `channelIndex`, only when they differ from what the mag-1 array's `zarr.json` implies |
+| `segmentation` | trait on a multiscale | marks a segmentation layer; `largestSegmentId`, `mappings`, `attachments` |
+| `thin_plate_spline` | coordinate transformation | WEBKNOSSOS thin plate spline, in physical units |
+| `url` | locator step | absolute mag paths (`s3://…`, `https://…`), followed by a core `zarr` step |
 
 Layer `coordinateTransformations` become a `scene` trait on the collection. That trait maps each
 layer's physical coordinate system to a shared `dataset.physical` system, using `identity`, `affine`

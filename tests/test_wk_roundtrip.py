@@ -183,9 +183,9 @@ def test_non_zarr3_layers_are_dropped(legacy: Path) -> None:
 def test_derivable_values_are_not_stored(full: Path) -> None:
     docs = wk_to_ome(json.loads((full / "datasource-properties.json").read_text()), fs_reader(full))
     color = docs["color/zarr.json"]["attributes"]["ome"]["content"]
-    assert f"{EXT}#Layer" not in {tr["type"] for tr in color["traits"]}
+    assert f"{EXT}#layer" not in {tr["type"] for tr in color["traits"]}
     seg = docs["segmentation/zarr.json"]["attributes"]["ome"]["content"]
-    (layer,) = [tr for tr in seg["traits"] if tr["type"] == f"{EXT}#Layer"]
+    (layer,) = [tr for tr in seg["traits"] if tr["type"] == f"{EXT}#layer"]
     assert set(layer) == {"type", "boundingBox"}
 
 

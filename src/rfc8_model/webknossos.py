@@ -48,7 +48,7 @@ class _Ext(BaseModel):
 class Dataset(_Ext):
     """On the root collection: dataset-level properties that are not derivable."""
 
-    type: Literal[f"{EXT}#Dataset"] = f"{EXT}#Dataset"
+    type: Literal[f"{EXT}#dataset"] = f"{EXT}#dataset"
     # legacy `id` object of datasource-properties.json, kept verbatim
     id: JsonObject | MISSING = MISSING
     # only written when the dataset has no layers to carry the voxel size
@@ -58,7 +58,7 @@ class Dataset(_Ext):
 class ViewConfiguration(_Ext):
     """On a collection (dataset) or multiscale (layer): viewer defaults."""
 
-    type: Literal[f"{EXT}#ViewConfiguration"] = f"{EXT}#ViewConfiguration"
+    type: Literal[f"{EXT}#view_configuration"] = f"{EXT}#view_configuration"
     defaultViewConfiguration: JsonObject
 
 
@@ -73,7 +73,7 @@ class Layer(_Ext):
     absent".
     """
 
-    type: Literal[f"{EXT}#Layer"] = f"{EXT}#Layer"
+    type: Literal[f"{EXT}#layer"] = f"{EXT}#layer"
     boundingBox: JsonObject | None | MISSING = MISSING
     elementClass: str | None | MISSING = MISSING
     numChannels: int | None | MISSING = MISSING
@@ -87,7 +87,7 @@ class Segmentation(_Ext):
     Attachment paths are relative to the multiscale's group.
     """
 
-    type: Literal[f"{EXT}#Segmentation"] = f"{EXT}#Segmentation"
+    type: Literal[f"{EXT}#segmentation"] = f"{EXT}#segmentation"
     largestSegmentId: int | JsonObject | None | MISSING = MISSING
     mappings: list[str] | MISSING = MISSING
     attachments: JsonObject | MISSING = MISSING
@@ -100,7 +100,7 @@ class ThinPlateSpline(_Ext):
     """Landmark-based thin plate spline warp, in physical units of input/output."""
 
     model_config = ConfigDict(extra="allow")  # input/output/name from core
-    type: Literal[f"{EXT}#ThinPlateSpline"] = f"{EXT}#ThinPlateSpline"
+    type: Literal[f"{EXT}#thin_plate_spline"] = f"{EXT}#thin_plate_spline"
     correspondences: JsonObject
 
 
@@ -113,7 +113,7 @@ class Url(_Ext):
     It produces a location; a following core `zarr` step opens the array there.
     """
 
-    type: Literal[f"{EXT}#Url"] = f"{EXT}#Url"
+    type: Literal[f"{EXT}#url"] = f"{EXT}#url"
     url: str
 
 
@@ -144,8 +144,20 @@ def validate(obj: JsonObject) -> JsonObject:
     return _any_ext.validate_python(obj).model_dump(mode="json")
 
 
+def local_name(cls: type[BaseModel]) -> str:
+    return cls.model_fields["type"].default.removeprefix(f"{EXT}#")
+
+
 def json_schema() -> str:
+    # `$defs` keys must be the types' local names, not the class names.
     schema = _any_ext.json_schema()
+    for cls in ALL_TYPES:
+        schema["$defs"][local_name(cls)] = schema["$defs"].pop(cls.__name__)
+    text = json.dumps(schema)
+    for cls in ALL_TYPES:
+        text = text.replace(f'"#/$defs/{cls.__name__}"', f'"#/$defs/{local_name(cls)}"')
+    schema = json.loads(text)
+    schema["$defs"] = dict(sorted(schema["$defs"].items()))
     schema = {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "$id": SCHEMA_URL,

@@ -128,7 +128,7 @@
             ]
           },
           {
-            "type": "https://omezarr.webknossos.org/v1#Dataset",
+            "type": "https://omezarr.webknossos.org/v1#dataset",
             "id": {
               "name": "simple",
               "team": ""

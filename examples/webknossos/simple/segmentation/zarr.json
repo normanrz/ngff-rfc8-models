@@ -126,7 +126,7 @@
         ],
         "traits": [
           {
-            "type": "https://omezarr.webknossos.org/v1#Segmentation",
+            "type": "https://omezarr.webknossos.org/v1#segmentation",
             "largestSegmentId": 1023
           }
         ]

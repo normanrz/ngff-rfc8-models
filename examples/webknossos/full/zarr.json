@@ -188,7 +188,7 @@
                     ]
                   },
                   {
-                    "type": "https://omezarr.webknossos.org/v1#ThinPlateSpline",
+                    "type": "https://omezarr.webknossos.org/v1#thin_plate_spline",
                     "correspondences": {
                       "source": [
                         [
@@ -310,14 +310,14 @@
             ]
           },
           {
-            "type": "https://omezarr.webknossos.org/v1#Dataset",
+            "type": "https://omezarr.webknossos.org/v1#dataset",
             "id": {
               "name": "full",
               "team": "scm"
             }
           },
           {
-            "type": "https://omezarr.webknossos.org/v1#ViewConfiguration",
+            "type": "https://omezarr.webknossos.org/v1#view_configuration",
             "defaultViewConfiguration": {
               "position": [
                 128,

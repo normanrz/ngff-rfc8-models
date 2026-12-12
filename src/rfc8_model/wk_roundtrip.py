@@ -286,7 +286,7 @@ def _wk_to_ome_transform(tr: Json, s: list[float]) -> Json:
         c = tr["correspondences"]
         to_phys = lambda pts: [[_clean(p[i] * s[i]) for i in range(3)] for p in pts]  # noqa: E731
         return {
-            "type": t("ThinPlateSpline"),
+            "type": t("thin_plate_spline"),
             "correspondences": {"source": to_phys(c["source"]), "target": to_phys(c["target"])},
         }
     raise ValueError(f"unsupported WEBKNOSSOS transformation {tr['type']!r}")
@@ -300,7 +300,7 @@ def _ome_to_wk_transform(tr: Json, s: list[float]) -> Json:
             for i in range(3)
         ]
         return {"type": "affine", "matrix": [*matrix, [0, 0, 0, 1]]}
-    if tr["type"] == t("ThinPlateSpline"):
+    if tr["type"] == t("thin_plate_spline"):
         c = tr["correspondences"]
         to_vox = lambda pts: [[_clean(p[i] / s[i]) for i in range(3)] for p in pts]  # noqa: E731
         return {
@@ -318,7 +318,7 @@ def _ome_to_wk_transform(tr: Json, s: list[float]) -> Json:
 def _locator(path: str, layer_dir: str) -> Json:
     rel = _relative_to(path, layer_dir)
     if _URL.match(rel):
-        return {"steps": [{"type": t("Url"), "url": rel}, {"type": "zarr"}]}
+        return {"steps": [{"type": t("url"), "url": rel}, {"type": "zarr"}]}
     if rel.startswith(".."):
         # a `zarr` step can't navigate upwards
         return {"steps": [{"type": "relative", "path": rel}, {"type": "zarr"}]}
@@ -368,9 +368,9 @@ def wk_to_ome(props: Json, read: Reader) -> dict[str, Json]:
         if channel_index - {0}:
             overrides["channelIndex"] = channel_index.pop()
         if overrides:
-            traits.append(validate_ext({"type": t("Layer"), **overrides}))
+            traits.append(validate_ext({"type": t("layer"), **overrides}))
         if layer["category"] == "segmentation":
-            seg: Json = {"type": t("Segmentation")}
+            seg: Json = {"type": t("segmentation")}
             for key in ("largestSegmentId", "mappings"):
                 if key in layer:
                     seg[key] = layer[key]
@@ -387,7 +387,7 @@ def wk_to_ome(props: Json, read: Reader) -> dict[str, Json]:
             traits.append(
                 validate_ext(
                     {
-                        "type": t("ViewConfiguration"),
+                        "type": t("view_configuration"),
                         "defaultViewConfiguration": layer["defaultViewConfiguration"],
                     }
                 )
@@ -456,7 +456,7 @@ def wk_to_ome(props: Json, read: Reader) -> dict[str, Json]:
         else:
             scene.append({"type": "sequence", "transformations": ome_trs, "input": src, "output": dst})
 
-    dataset_trait: Json = {"type": t("Dataset"), "id": p["id"]}
+    dataset_trait: Json = {"type": t("dataset"), "id": p["id"]}
     if not p["dataLayers"]:
         dataset_trait["voxelSize"] = voxel
     root_traits: list[Json] = [
@@ -477,7 +477,7 @@ def wk_to_ome(props: Json, read: Reader) -> dict[str, Json]:
     if p.get("defaultViewConfiguration"):
         root_traits.append(
             validate_ext(
-                {"type": t("ViewConfiguration"), "defaultViewConfiguration": p["defaultViewConfiguration"]}
+                {"type": t("view_configuration"), "defaultViewConfiguration": p["defaultViewConfiguration"]}
             )
         )
     docs["zarr.json"] = _zarr_group(
@@ -521,7 +521,7 @@ def _parse_locator(ref: Json, layer_dir: str) -> str:
         return _join(layer_dir, steps[0]["path"])
     if len(steps) == 2 and steps[1] == {"type": "zarr"}:
         head = steps[0]
-        if head["type"] == t("Url"):
+        if head["type"] == t("url"):
             return head["url"]
         if head["type"] == "relative":
             return _join(layer_dir, head["path"])
@@ -533,7 +533,7 @@ def ome_to_wk(read: Reader) -> Json:
     if root["type"] != "collection":
         raise ValueError("root node must be a collection")
     rtraits = _traits(root)
-    dataset_trait = rtraits.get(t("Dataset"), {})
+    dataset_trait = rtraits.get(t("dataset"), {})
     scene_trait = rtraits.get("scene")
 
     layers: list[Json] = []
@@ -562,8 +562,8 @@ def ome_to_wk(read: Reader) -> Json:
         )
 
         name = ref.get("name") or node.get("name") or posixpath.basename(layer_dir)
-        lt = traits.get(t("Layer"), {})
-        seg = traits.get(t("Segmentation"))
+        lt = traits.get(t("layer"), {})
+        seg = traits.get(t("segmentation"))
         mags = []
         for arr in node["data"]:
             path = _parse_locator(arr["ref"], layer_dir)
@@ -599,8 +599,8 @@ def ome_to_wk(read: Reader) -> Json:
                     for a in v if isinstance(v, list) else [v]:
                         a["path"] = _join(layer_dir, a["path"])
                 layer["attachments"] = att
-        if t("ViewConfiguration") in traits:
-            layer["defaultViewConfiguration"] = traits[t("ViewConfiguration")]["defaultViewConfiguration"]
+        if t("view_configuration") in traits:
+            layer["defaultViewConfiguration"] = traits[t("view_configuration")]["defaultViewConfiguration"]
         dirs[f"./{layer_dir}"] = len(layers)
         layers.append(layer)
 
@@ -631,8 +631,8 @@ def ome_to_wk(read: Reader) -> Json:
         "scale": voxel,
         "dataLayers": layers,
     }
-    if t("ViewConfiguration") in rtraits:
-        props["defaultViewConfiguration"] = rtraits[t("ViewConfiguration")]["defaultViewConfiguration"]
+    if t("view_configuration") in rtraits:
+        props["defaultViewConfiguration"] = rtraits[t("view_configuration")]["defaultViewConfiguration"]
     return props
 
 

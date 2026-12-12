@@ -29,7 +29,7 @@
             "ref": {
               "steps": [
                 {
-                  "type": "https://omezarr.webknossos.org/v1#Url",
+                  "type": "https://omezarr.webknossos.org/v1#url",
                   "url": "s3://bucket/ds/color/1"
                 },
                 {
@@ -107,7 +107,7 @@
         ],
         "traits": [
           {
-            "type": "https://omezarr.webknossos.org/v1#Layer",
+            "type": "https://omezarr.webknossos.org/v1#layer",
             "boundingBox": {
               "topLeft": [
                 0,
