@@ -21,7 +21,7 @@ Mapping:
   ``data`` entry with a ``scale`` downsampling transformation.
 * Only ``zarr3`` layers are converted. Layers in other data formats (WKW,
   Zarr 2, N5, Neuroglancer precomputed) are dropped with a warning.
-* Everything else goes into ``https://omezarr.webknossos.org/v1/`` traits and
+* Everything else goes into ``https://omezarr.webknossos.org/v1`` traits and
   types (see ``webknossos.py``). Values that can be derived from the arrays'
   ``zarr.json`` (bounding box, element class, channel count, axis bounds)
   are stored only when they differ from the derived value.

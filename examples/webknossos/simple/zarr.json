@@ -6,7 +6,7 @@
       "version": "0.9dev42",
       "extension_manifest": [
         {
-          "id": "https://omezarr.webknossos.org/v1/",
+          "id": "https://omezarr.webknossos.org/v1",
           "version": "1.0",
           "name": "WEBKNOSSOS",
           "description": "WEBKNOSSOS dataset properties that core RFC-8 cannot express.",
@@ -128,7 +128,7 @@
             ]
           },
           {
-            "type": "https://omezarr.webknossos.org/v1/Dataset",
+            "type": "https://omezarr.webknossos.org/v1#Dataset",
             "id": {
               "name": "simple",
               "team": ""

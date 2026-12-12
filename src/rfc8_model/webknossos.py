@@ -1,8 +1,10 @@
-"""The ``https://omezarr.webknossos.org/v1/`` RFC-8 extension.
+"""The ``https://omezarr.webknossos.org/v1`` RFC-8 extension.
 
 It holds the parts of a WEBKNOSSOS ``datasource-properties.json`` that core
-RFC-8 cannot express. Every custom ``type`` is the extension id plus a local
-name. The local name is also the ``$defs`` key in the generated JSON schema.
+RFC-8 cannot express. Every custom ``type`` is the extension id, ``#`` and a
+local name. The local name is also the ``$defs`` key in the generated JSON
+schema. The major version is part of the id, so a breaking change gets a new
+id (``.../v2``); ``EXT_VERSION`` tracks compatible minor versions.
 """
 
 from __future__ import annotations
@@ -14,13 +16,14 @@ from pydantic import MISSING, BaseModel, ConfigDict, Field, TypeAdapter
 
 from .extensions import Extension, ExtensionManifestSchema
 
-EXT = "https://omezarr.webknossos.org/v1/"
+EXT = "https://omezarr.webknossos.org/v1"
 EXT_VERSION = "1.0"
-SCHEMA_URL = f"{EXT}schema.json"
+SCHEMA_URL = f"{EXT}/schema.json"
 
 
 def t(local: str) -> str:
-    return f"{EXT}{local}"
+    """Full custom type name for a local name."""
+    return f"{EXT}#{local}"
 
 
 MANIFEST = Extension(
@@ -45,7 +48,7 @@ class _Ext(BaseModel):
 class Dataset(_Ext):
     """On the root collection: dataset-level properties that are not derivable."""
 
-    type: Literal[f"{EXT}Dataset"] = f"{EXT}Dataset"
+    type: Literal[f"{EXT}#Dataset"] = f"{EXT}#Dataset"
     # legacy `id` object of datasource-properties.json, kept verbatim
     id: JsonObject | MISSING = MISSING
     # only written when the dataset has no layers to carry the voxel size
@@ -55,7 +58,7 @@ class Dataset(_Ext):
 class ViewConfiguration(_Ext):
     """On a collection (dataset) or multiscale (layer): viewer defaults."""
 
-    type: Literal[f"{EXT}ViewConfiguration"] = f"{EXT}ViewConfiguration"
+    type: Literal[f"{EXT}#ViewConfiguration"] = f"{EXT}#ViewConfiguration"
     defaultViewConfiguration: JsonObject
 
 
@@ -70,7 +73,7 @@ class Layer(_Ext):
     absent".
     """
 
-    type: Literal[f"{EXT}Layer"] = f"{EXT}Layer"
+    type: Literal[f"{EXT}#Layer"] = f"{EXT}#Layer"
     boundingBox: JsonObject | None | MISSING = MISSING
     elementClass: str | None | MISSING = MISSING
     numChannels: int | None | MISSING = MISSING
@@ -84,7 +87,7 @@ class Segmentation(_Ext):
     Attachment paths are relative to the multiscale's group.
     """
 
-    type: Literal[f"{EXT}Segmentation"] = f"{EXT}Segmentation"
+    type: Literal[f"{EXT}#Segmentation"] = f"{EXT}#Segmentation"
     largestSegmentId: int | JsonObject | None | MISSING = MISSING
     mappings: list[str] | MISSING = MISSING
     attachments: JsonObject | MISSING = MISSING
@@ -97,7 +100,7 @@ class ThinPlateSpline(_Ext):
     """Landmark-based thin plate spline warp, in physical units of input/output."""
 
     model_config = ConfigDict(extra="allow")  # input/output/name from core
-    type: Literal[f"{EXT}ThinPlateSpline"] = f"{EXT}ThinPlateSpline"
+    type: Literal[f"{EXT}#ThinPlateSpline"] = f"{EXT}#ThinPlateSpline"
     correspondences: JsonObject
 
 
@@ -110,7 +113,7 @@ class Url(_Ext):
     It produces a location; a following core `zarr` step opens the array there.
     """
 
-    type: Literal[f"{EXT}Url"] = f"{EXT}Url"
+    type: Literal[f"{EXT}#Url"] = f"{EXT}#Url"
     url: str
 
 

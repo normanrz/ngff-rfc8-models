@@ -8,8 +8,8 @@
       "description": "On the root collection: dataset-level properties that are not derivable.",
       "properties": {
         "type": {
-          "const": "https://omezarr.webknossos.org/v1/Dataset",
-          "default": "https://omezarr.webknossos.org/v1/Dataset",
+          "const": "https://omezarr.webknossos.org/v1#Dataset",
+          "default": "https://omezarr.webknossos.org/v1#Dataset",
           "title": "Type",
           "type": "string"
         },
@@ -32,8 +32,8 @@
       "description": "On a multiscale: layer properties that differ from what the arrays imply.\n\nA reader derives each field from the highest-resolution array. That gives\n`boundingBox` (origin 0, size = array shape), `elementClass` (from the\ndata type), `numChannels` (length of the channel axis) and the\n`additionalAxes` bounds (0 to the array shape). A field is present only\nwhen its value differs from the derived one. `null` means \"explicitly\nabsent\".",
       "properties": {
         "type": {
-          "const": "https://omezarr.webknossos.org/v1/Layer",
-          "default": "https://omezarr.webknossos.org/v1/Layer",
+          "const": "https://omezarr.webknossos.org/v1#Layer",
+          "default": "https://omezarr.webknossos.org/v1#Layer",
           "title": "Type",
           "type": "string"
         },
@@ -99,8 +99,8 @@
       "description": "On a multiscale: marks a segmentation (label) layer.\n\nAttachment paths are relative to the multiscale's group.",
       "properties": {
         "type": {
-          "const": "https://omezarr.webknossos.org/v1/Segmentation",
-          "default": "https://omezarr.webknossos.org/v1/Segmentation",
+          "const": "https://omezarr.webknossos.org/v1#Segmentation",
+          "default": "https://omezarr.webknossos.org/v1#Segmentation",
           "title": "Type",
           "type": "string"
         },
@@ -140,8 +140,8 @@
       "description": "Landmark-based thin plate spline warp, in physical units of input/output.",
       "properties": {
         "type": {
-          "const": "https://omezarr.webknossos.org/v1/ThinPlateSpline",
-          "default": "https://omezarr.webknossos.org/v1/ThinPlateSpline",
+          "const": "https://omezarr.webknossos.org/v1#ThinPlateSpline",
+          "default": "https://omezarr.webknossos.org/v1#ThinPlateSpline",
           "title": "Type",
           "type": "string"
         },
@@ -162,8 +162,8 @@
       "description": "An absolute URL (e.g. https://, s3://, gs://), as the first locator step.\n\nIt produces a location; a following core `zarr` step opens the array there.",
       "properties": {
         "type": {
-          "const": "https://omezarr.webknossos.org/v1/Url",
-          "default": "https://omezarr.webknossos.org/v1/Url",
+          "const": "https://omezarr.webknossos.org/v1#Url",
+          "default": "https://omezarr.webknossos.org/v1#Url",
           "title": "Type",
           "type": "string"
         },
@@ -183,8 +183,8 @@
       "description": "On a collection (dataset) or multiscale (layer): viewer defaults.",
       "properties": {
         "type": {
-          "const": "https://omezarr.webknossos.org/v1/ViewConfiguration",
-          "default": "https://omezarr.webknossos.org/v1/ViewConfiguration",
+          "const": "https://omezarr.webknossos.org/v1#ViewConfiguration",
+          "default": "https://omezarr.webknossos.org/v1#ViewConfiguration",
           "title": "Type",
           "type": "string"
         },
@@ -203,12 +203,12 @@
   },
   "discriminator": {
     "mapping": {
-      "https://omezarr.webknossos.org/v1/Dataset": "#/$defs/Dataset",
-      "https://omezarr.webknossos.org/v1/Layer": "#/$defs/Layer",
-      "https://omezarr.webknossos.org/v1/Segmentation": "#/$defs/Segmentation",
-      "https://omezarr.webknossos.org/v1/ThinPlateSpline": "#/$defs/ThinPlateSpline",
-      "https://omezarr.webknossos.org/v1/Url": "#/$defs/Url",
-      "https://omezarr.webknossos.org/v1/ViewConfiguration": "#/$defs/ViewConfiguration"
+      "https://omezarr.webknossos.org/v1#Dataset": "#/$defs/Dataset",
+      "https://omezarr.webknossos.org/v1#Layer": "#/$defs/Layer",
+      "https://omezarr.webknossos.org/v1#Segmentation": "#/$defs/Segmentation",
+      "https://omezarr.webknossos.org/v1#ThinPlateSpline": "#/$defs/ThinPlateSpline",
+      "https://omezarr.webknossos.org/v1#Url": "#/$defs/Url",
+      "https://omezarr.webknossos.org/v1#ViewConfiguration": "#/$defs/ViewConfiguration"
     },
     "propertyName": "type"
   },

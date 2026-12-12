@@ -6,7 +6,7 @@
       "version": "0.9dev42",
       "extension_manifest": [
         {
-          "id": "https://omezarr.webknossos.org/v1/",
+          "id": "https://omezarr.webknossos.org/v1",
           "version": "1.0",
           "name": "WEBKNOSSOS",
           "description": "WEBKNOSSOS dataset properties that core RFC-8 cannot express.",
@@ -104,7 +104,7 @@
         ],
         "traits": [
           {
-            "type": "https://omezarr.webknossos.org/v1/Layer",
+            "type": "https://omezarr.webknossos.org/v1#Layer",
             "elementClass": "uint24",
             "numChannels": 3,
             "channelIndex": 3

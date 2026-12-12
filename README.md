@@ -17,8 +17,11 @@ uv run wk-roundtrip schema                     # JSON schema of the extension
 
 Examples are in [`examples/webknossos`](examples/webknossos).
 
-Anything core RFC-8 cannot express uses the `https://omezarr.webknossos.org/v1/` extension
-(`src/rfc8_model/webknossos.py`, schema in `extensions/omezarr.webknossos.org/v1/schema.json`):
+Anything core RFC-8 cannot express uses the `https://omezarr.webknossos.org/v1` extension
+(`src/rfc8_model/webknossos.py`, schema in `extensions/omezarr.webknossos.org/v1/schema.json`).
+Following [ome/ngff-rfc8-revisions#86](https://github.com/ome/ngff-rfc8-revisions/pull/86), its custom
+types are named `<extension id>#<local name>`, e.g. `https://omezarr.webknossos.org/v1#Layer`, and the
+major version is part of the id:
 
 | Type | Kind | Holds |
 |---|---|---|
