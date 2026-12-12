@@ -1,0 +1,235 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://omezarr.webknossos.org/v1/schema.json",
+  "title": "OME-Zarr RFC-8 WEBKNOSSOS extension",
+  "$defs": {
+    "Dataset": {
+      "additionalProperties": false,
+      "description": "On the root collection: dataset-level properties that are not derivable.",
+      "properties": {
+        "type": {
+          "const": "https://omezarr.webknossos.org/v1/Dataset",
+          "default": "https://omezarr.webknossos.org/v1/Dataset",
+          "title": "Type",
+          "type": "string"
+        },
+        "id": {
+          "additionalProperties": true,
+          "title": "Id",
+          "type": "object"
+        },
+        "voxelSize": {
+          "additionalProperties": true,
+          "title": "Voxelsize",
+          "type": "object"
+        }
+      },
+      "title": "Dataset",
+      "type": "object"
+    },
+    "Layer": {
+      "additionalProperties": false,
+      "description": "On a multiscale: layer properties that differ from what the arrays imply.\n\nA reader derives each field from the highest-resolution array. That gives\n`boundingBox` (origin 0, size = array shape), `elementClass` (from the\ndata type), `numChannels` (length of the channel axis) and the\n`additionalAxes` bounds (0 to the array shape). A field is present only\nwhen its value differs from the derived one. `null` means \"explicitly\nabsent\".",
+      "properties": {
+        "type": {
+          "const": "https://omezarr.webknossos.org/v1/Layer",
+          "default": "https://omezarr.webknossos.org/v1/Layer",
+          "title": "Type",
+          "type": "string"
+        },
+        "boundingBox": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Boundingbox"
+        },
+        "elementClass": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Elementclass"
+        },
+        "numChannels": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Numchannels"
+        },
+        "additionalAxes": {
+          "anyOf": [
+            {
+              "items": {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Additionalaxes"
+        },
+        "channelIndex": {
+          "title": "Channelindex",
+          "type": "integer"
+        }
+      },
+      "title": "Layer",
+      "type": "object"
+    },
+    "Segmentation": {
+      "additionalProperties": false,
+      "description": "On a multiscale: marks a segmentation (label) layer.\n\nAttachment paths are relative to the multiscale's group.",
+      "properties": {
+        "type": {
+          "const": "https://omezarr.webknossos.org/v1/Segmentation",
+          "default": "https://omezarr.webknossos.org/v1/Segmentation",
+          "title": "Type",
+          "type": "string"
+        },
+        "largestSegmentId": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Largestsegmentid"
+        },
+        "mappings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Mappings",
+          "type": "array"
+        },
+        "attachments": {
+          "additionalProperties": true,
+          "title": "Attachments",
+          "type": "object"
+        }
+      },
+      "title": "Segmentation",
+      "type": "object"
+    },
+    "ThinPlateSpline": {
+      "additionalProperties": true,
+      "description": "Landmark-based thin plate spline warp, in physical units of input/output.",
+      "properties": {
+        "type": {
+          "const": "https://omezarr.webknossos.org/v1/ThinPlateSpline",
+          "default": "https://omezarr.webknossos.org/v1/ThinPlateSpline",
+          "title": "Type",
+          "type": "string"
+        },
+        "correspondences": {
+          "additionalProperties": true,
+          "title": "Correspondences",
+          "type": "object"
+        }
+      },
+      "required": [
+        "correspondences"
+      ],
+      "title": "ThinPlateSpline",
+      "type": "object"
+    },
+    "Url": {
+      "additionalProperties": false,
+      "description": "An absolute URL (e.g. https://, s3://, gs://), as the first locator step.\n\nIt produces a location; a following core `zarr` step opens the array there.",
+      "properties": {
+        "type": {
+          "const": "https://omezarr.webknossos.org/v1/Url",
+          "default": "https://omezarr.webknossos.org/v1/Url",
+          "title": "Type",
+          "type": "string"
+        },
+        "url": {
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "title": "Url",
+      "type": "object"
+    },
+    "ViewConfiguration": {
+      "additionalProperties": false,
+      "description": "On a collection (dataset) or multiscale (layer): viewer defaults.",
+      "properties": {
+        "type": {
+          "const": "https://omezarr.webknossos.org/v1/ViewConfiguration",
+          "default": "https://omezarr.webknossos.org/v1/ViewConfiguration",
+          "title": "Type",
+          "type": "string"
+        },
+        "defaultViewConfiguration": {
+          "additionalProperties": true,
+          "title": "Defaultviewconfiguration",
+          "type": "object"
+        }
+      },
+      "required": [
+        "defaultViewConfiguration"
+      ],
+      "title": "ViewConfiguration",
+      "type": "object"
+    }
+  },
+  "discriminator": {
+    "mapping": {
+      "https://omezarr.webknossos.org/v1/Dataset": "#/$defs/Dataset",
+      "https://omezarr.webknossos.org/v1/Layer": "#/$defs/Layer",
+      "https://omezarr.webknossos.org/v1/Segmentation": "#/$defs/Segmentation",
+      "https://omezarr.webknossos.org/v1/ThinPlateSpline": "#/$defs/ThinPlateSpline",
+      "https://omezarr.webknossos.org/v1/Url": "#/$defs/Url",
+      "https://omezarr.webknossos.org/v1/ViewConfiguration": "#/$defs/ViewConfiguration"
+    },
+    "propertyName": "type"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/Dataset"
+    },
+    {
+      "$ref": "#/$defs/ViewConfiguration"
+    },
+    {
+      "$ref": "#/$defs/Layer"
+    },
+    {
+      "$ref": "#/$defs/Segmentation"
+    },
+    {
+      "$ref": "#/$defs/ThinPlateSpline"
+    },
+    {
+      "$ref": "#/$defs/Url"
+    }
+  ]
+}
