@@ -122,11 +122,13 @@ def full(tmp_path: Path) -> Path:
 
 
 @pytest.fixture
-def legacy_wkw(tmp_path: Path) -> Path:
+def legacy(tmp_path: Path) -> Path:
+    root = tmp_path / "legacy"
+    array(root, "color/1", [1, 1024, 1024, 512], "uint8")
     return dataset(
-        tmp_path / "wkw",
+        root,
         {
-            "id": {"name": "wkw", "team": ""},
+            "id": {"name": "legacy", "team": ""},
             "scale": [11.24, 11.24, 28.0],
             "dataLayers": [
                 {
@@ -134,17 +136,26 @@ def legacy_wkw(tmp_path: Path) -> Path:
                     "category": "color",
                     "boundingBox": {"topLeft": [0, 0, 0], "width": 1024, "height": 1024, "depth": 512},
                     "elementClass": "uint8",
-                    "dataFormat": "wkw",
-                    "wkwResolutions": [{"resolution": [1, 1, 1], "cubeLength": 1024}, {"resolution": [2, 2, 2]}],
+                    "dataFormat": "zarr3",
+                    "mags": [{"mag": [1, 1, 1]}, {"mag": [2, 2, 2]}],
                 },
                 {
                     "name": "seg",
                     "category": "segmentation",
                     "boundingBox": {"topLeft": [0, 0, 0], "width": 10, "height": 10, "depth": 10},
                     "elementClass": "uint32",
-                    "dataFormat": "n5",
+                    "dataFormat": "zarr3",
                     "largestSegmentId": 17,
                     "mags": [{"mag": [1, 1, 1], "path": "../other_dataset/seg/1"}],
+                },
+                {
+                    # not zarr3: dropped
+                    "name": "wkw",
+                    "category": "color",
+                    "boundingBox": {"topLeft": [0, 0, 0], "width": 10, "height": 10, "depth": 10},
+                    "elementClass": "uint8",
+                    "dataFormat": "wkw",
+                    "wkwResolutions": [{"resolution": [1, 1, 1], "cubeLength": 1024}],
                 },
             ],
         },
@@ -155,8 +166,18 @@ def test_roundtrip_full(full: Path) -> None:
     assert roundtrip(full) == []
 
 
-def test_roundtrip_legacy(legacy_wkw: Path) -> None:
-    assert roundtrip(legacy_wkw) == []
+@pytest.mark.filterwarnings("ignore:layer wkw")
+def test_roundtrip_legacy(legacy: Path) -> None:
+    assert roundtrip(legacy) == []
+
+
+def test_non_zarr3_layers_are_dropped(legacy: Path) -> None:
+    props = json.loads((legacy / "datasource-properties.json").read_text())
+    with pytest.warns(UserWarning, match="layer wkw: dropping dataFormat 'wkw'"):
+        docs = wk_to_ome(props, fs_reader(legacy))
+    assert "wkw/zarr.json" not in docs
+    nodes = docs["zarr.json"]["attributes"]["ome"]["content"]["nodes"]
+    assert [n["name"] for n in nodes] == ["color", "seg"]
 
 
 def test_derivable_values_are_not_stored(full: Path) -> None:
@@ -178,9 +199,9 @@ def test_cli_writes_files(full: Path) -> None:
     assert ome_to_wk(fs_reader(full)) == restored
 
 
-def test_roundtrip_reports_dropped_fields(legacy_wkw: Path) -> None:
-    props = json.loads((legacy_wkw / "datasource-properties.json").read_text())
+def test_roundtrip_reports_dropped_fields(full: Path) -> None:
+    props = json.loads((full / "datasource-properties.json").read_text())
     props["dataLayers"][0]["unknownField"] = 1
-    (legacy_wkw / "datasource-properties.json").write_text(json.dumps(props))
-    (failure,) = roundtrip(legacy_wkw)
+    (full / "datasource-properties.json").write_text(json.dumps(props))
+    (failure,) = roundtrip(full)
     assert '-      "unknownField": 1' in failure

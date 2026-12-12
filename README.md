@@ -25,10 +25,11 @@ Anything core RFC-8 cannot express uses the `https://omezarr.webknossos.org/v1/`
 | `Layer` | trait on a multiscale | `boundingBox`, `elementClass`, `numChannels`, `additionalAxes`, `channelIndex`, only when they differ from what the mag-1 array's `zarr.json` implies |
 | `Segmentation` | trait on a multiscale | marks a segmentation layer; `largestSegmentId`, `mappings`, `attachments` |
 | `ThinPlateSpline` | coordinate transformation | WEBKNOSSOS thin plate spline, in physical units |
-| `Url` | reference locator | absolute mag paths (`s3://…`, `https://…`) |
-| `Zarr2`, `Wkw`, `N5`, `NeuroglancerPrecomputed` | reference locators | non-Zarr-3 mag formats |
+| `Url` | locator step | absolute mag paths (`s3://…`, `https://…`), followed by a core `zarr` step |
 
 Layer `coordinateTransformations` become a `scene` trait on the collection. That trait maps each
-layer's physical coordinate system to a shared `dataset` system, using `identity`, RFC-5 `affine`
-or `sequence`. The roundtrip compares against a normalized form of the input (see `normalize_wk`):
-legacy `scale` arrays, `wkwResolutions`, default mag paths and default `axisOrder` are canonicalized.
+layer's physical coordinate system to a shared `dataset.physical` system, using `identity`, `affine`
+or `sequence`. Only `zarr3` layers are converted; layers in other data formats (WKW, Zarr 2, N5,
+Neuroglancer precomputed) are dropped with a warning. The roundtrip compares against a normalized
+form of the input (see `normalize_wk`): legacy `scale` arrays, default mag paths and default
+`axisOrder` are canonicalized, and non-`zarr3` layers are removed.

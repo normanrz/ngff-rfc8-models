@@ -14,11 +14,13 @@ Mapping:
 * dataset -> ``collection`` node. Layers are ``multiscale`` node references
   (``./<layer>``). The dataset's voxel space is a ``scene`` trait. Each layer's
   ``coordinateTransformations`` go into the scene as transforms from the
-  layer's physical coordinate system to the shared ``dataset`` system.
+  layer's physical coordinate system to the shared ``dataset.physical`` system.
 * layer -> ``multiscale`` node. The array axis order (``axisOrder`` +
   ``additionalAxes``) becomes the coordinate system's axes. ``scale`` (voxel
-  size) becomes the multiscale's scale transformation. Each mag becomes an
-  array with a ``scale`` downsampling transformation.
+  size) becomes the multiscale's scale transformation. Each mag becomes a
+  ``data`` entry with a ``scale`` downsampling transformation.
+* Only ``zarr3`` layers are converted. Layers in other data formats (WKW,
+  Zarr 2, N5, Neuroglancer precomputed) are dropped with a warning.
 * Everything else goes into ``https://omezarr.webknossos.org/v1/`` traits and
   types (see ``webknossos.py``). Values that can be derived from the arrays'
   ``zarr.json`` (bounding box, element class, channel count, axis bounds)
@@ -38,12 +40,13 @@ import math
 import posixpath
 import re
 import sys
+import warnings
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from .aux import OmeAttributes
-from .webknossos import EXT, FORMAT_LOCATORS, MANIFEST, t
+from .aux import VERSION, OmeAttributes
+from .webknossos import EXT, MANIFEST, t
 from .webknossos import json_schema as ext_json_schema
 from .webknossos import validate as validate_ext
 
@@ -51,7 +54,8 @@ Json = dict[str, Any]
 Reader = Callable[[str], Json | None]  # dataset-relative path -> parsed JSON or None
 
 PROPERTIES = "datasource-properties.json"
-DATASET_CS = "dataset"
+DATASET = "dataset"
+DATASET_CS = f"{DATASET}.physical"
 DEFAULT_AXES = ["c", "x", "y", "z"]
 SPACE = ("x", "y", "z")
 
@@ -111,26 +115,29 @@ def _mag_name(mag: list[int]) -> str:
 def _safe_id(name: str, taken: set[str]) -> str:
     base = _ID_UNSAFE.sub("_", name) or "layer"
     ident, i = base, 1
-    while ident in taken or ident == DATASET_CS:
+    while ident in taken or ident in (DATASET, DATASET_CS):
         ident, i = f"{base}_{i}", i + 1
     taken.add(ident)
     return ident
 
 
-def _id_ref(ident: str, *, kind: str = "coordinate_system", via: str | None = None) -> Json:
-    ref: list[Json] = [{"type": "id", "id": ident}]
+def _id_ref(ident: str, *, via: str | None = None) -> Json:
+    steps: list[Json] = [{"type": "id", "id": ident}]
     if via is not None:
-        ref.insert(0, {"type": "zarr", "path": via})
-    return {"type": kind, "ref": ref}
+        steps.insert(0, {"type": "zarr", "path": via})
+    return {"steps": steps}
 
 
 def _ref_id(ref: Json) -> str:
-    return ref["ref"][-1]["id"]
+    last = ref["steps"][-1]
+    if last["type"] != "id":
+        raise ValueError(f"expected a locator ending in an `id` step, got {ref}")
+    return last["id"]
 
 
 def _ref_via(ref: Json) -> str | None:
-    head = ref["ref"][0]
-    return head.get("path") if head["type"] == "zarr" else None
+    head = ref["steps"][0]
+    return head.get("path") if head["type"] == "zarr" and len(ref["steps"]) > 1 else None
 
 
 def _traits(node: Json) -> dict[str, Json]:
@@ -143,6 +150,7 @@ def _ome_doc(ome: Json) -> Json:
 
 
 def _zarr_group(ome: Json) -> Json:
+    ome = {"version": VERSION, **ome}
     return {"zarr_format": 3, "node_type": "group", "attributes": {"ome": _ome_doc(ome)}}
 
 
@@ -172,11 +180,15 @@ def layer_axes(layer: Json) -> list[str]:
     return [nm if nm is not None else next(rest) for nm in names]  # type: ignore[misc]
 
 
+def _is_zarr3(layer: Json) -> bool:
+    return layer.get("dataFormat") == "zarr3"
+
+
 def normalize_wk(props: Json) -> Json:
     """Canonical form of a datasource-properties.json.
 
     * legacy ``scale`` array -> ``{"factor", "unit": "nanometer"}``
-    * ``wkwResolutions`` -> ``mags``
+    * layers that are not ``zarr3`` are dropped
     * mag ``path`` is filled in and normalized to ``./...``
     * ``axisOrder`` is present on every mag iff the axes are not ``c,x,y,z``
     * ``channelIndex: 0``, empty ``coordinateTransformations`` and nulls are dropped
@@ -185,9 +197,8 @@ def normalize_wk(props: Json) -> Json:
     p.setdefault("version", 1)
     if isinstance(p["scale"], list):
         p["scale"] = {"factor": p["scale"], "unit": "nanometer"}
+    p["dataLayers"] = [layer for layer in p["dataLayers"] if _is_zarr3(layer)]
     for layer in p["dataLayers"]:
-        if "wkwResolutions" in layer:
-            layer["mags"] = [{"mag": r["resolution"]} for r in layer.pop("wkwResolutions")]
         for key in [k for k, v in layer.items() if v is None]:
             del layer[key]
         if not layer.get("coordinateTransformations"):
@@ -217,8 +228,8 @@ def normalize_wk(props: Json) -> Json:
 # --------------------------------------------------------------------------
 
 
-def _array_meta(read: Reader, path: str, data_format: str) -> Json | None:
-    if data_format != "zarr3" or _URL.match(path):
+def _array_meta(read: Reader, path: str) -> Json | None:
+    if _URL.match(path):
         return None
     meta = read(posixpath.join(path, "zarr.json"))
     return meta if meta and meta.get("node_type") == "array" else None
@@ -227,7 +238,7 @@ def _array_meta(read: Reader, path: str, data_format: str) -> Json | None:
 def derive(layer: Json, axes: list[str], read: Reader) -> Json:
     """Layer fields implied by the mag-1 array's zarr.json (if readable)."""
     mag1 = next((m for m in layer["mags"] if all(f == 1 for f in m["mag"])), None)
-    meta = mag1 and _array_meta(read, mag1["path"], layer["dataFormat"])
+    meta = mag1 and _array_meta(read, mag1["path"])
     if meta is None:
         return {}
     shape = meta["shape"]
@@ -304,30 +315,35 @@ def _ome_to_wk_transform(tr: Json, s: list[float]) -> Json:
 # --------------------------------------------------------------------------
 
 
-def _locator(path: str, layer_dir: str, data_format: str) -> list[Json]:
+def _locator(path: str, layer_dir: str) -> Json:
     rel = _relative_to(path, layer_dir)
-    if data_format == "zarr3":
-        if _URL.match(rel):
-            return [{"type": t("Url"), "url": rel}, {"type": "zarr"}]
-        return [{"type": "zarr", "path": rel}]
-    if data_format not in FORMAT_LOCATORS:
-        raise ValueError(f"unsupported dataFormat {data_format!r}")
-    head = {"type": t("Url"), "url": rel} if _URL.match(rel) else {"type": "relative", "path": rel}
-    return [head, {"type": FORMAT_LOCATORS[data_format]().type}]
+    if _URL.match(rel):
+        return {"steps": [{"type": t("Url"), "url": rel}, {"type": "zarr"}]}
+    if rel.startswith(".."):
+        # a `zarr` step can't navigate upwards
+        return {"steps": [{"type": "relative", "path": rel}, {"type": "zarr"}]}
+    return {"steps": [{"type": "zarr", "path": rel}]}
 
 
 def _axis(name: str, unit: str) -> Json:
     if name in SPACE:
-        return {"type": "space", "id": name, "name": name, "unit": unit}
+        return {"type": "space", "name": name, "unit": unit}
     if name == "c":
-        return {"type": "channel", "id": name, "name": name}
+        return {"type": "channel", "name": name}
     if name == "t":
-        return {"type": "time", "id": name, "name": name}
-    return {"type": "array", "id": name, "name": name}
+        return {"type": "time", "name": name}
+    return {"type": "index", "name": name}
 
 
 def wk_to_ome(props: Json, read: Reader) -> dict[str, Json]:
     """Return ``{dataset-relative path: zarr.json document}``."""
+    for layer in props["dataLayers"]:
+        if not _is_zarr3(layer):
+            warnings.warn(
+                f"layer {layer['name']}: dropping dataFormat {layer.get('dataFormat')!r} "
+                "(only zarr3 is supported)",
+                stacklevel=2,
+            )
     p = normalize_wk(props)
     voxel = p["scale"]
     s = list(voxel["factor"])
@@ -382,11 +398,9 @@ def wk_to_ome(props: Json, read: Reader) -> dict[str, Json]:
             factors = dict(zip(SPACE, mag["mag"]))
             arrays.append(
                 {
-                    "type": "singlescale",
-                    "id": f"{node_id}.{_mag_name(mag['mag'])}",
                     "name": _mag_name(mag["mag"]),
-                    "ref": _locator(mag["path"], layer_dir, layer["dataFormat"]),
-                    "downsamplingTransformations": [
+                    "ref": _locator(mag["path"], layer_dir),
+                    "downsampling_transformations": [
                         {"type": "scale", "scale": [float(factors.get(a, 1)) for a in axes]}
                     ],
                 }
@@ -397,28 +411,39 @@ def wk_to_ome(props: Json, read: Reader) -> dict[str, Json]:
             "id": node_id,
             "name": name,
             "coordinate_systems": [
-                {"id": cs_id, "name": "physical", "axes": [_axis(a, voxel["unit"]) for a in axes]}
+                {
+                    "type": "coordinate_system",
+                    "id": cs_id,
+                    "name": "physical",
+                    "axes": [_axis(a, voxel["unit"]) for a in axes],
+                }
             ],
             "coordinate_transformations": [
                 {
                     "type": "scale",
                     "scale": [float(s[SPACE.index(a)]) if a in SPACE else 1.0 for a in axes],
-                    "input": _id_ref(node_id, kind="multiscale"),
+                    # the array space of the multiscale's highest-resolution array
+                    "input": _id_ref(node_id),
                     "output": _id_ref(cs_id),
                 }
             ],
-            "arrays": arrays,
+            "data": arrays,
         }
         if traits:
             multiscale["traits"] = traits
         docs[posixpath.join(layer_dir, "zarr.json")] = _zarr_group(
             {
                 "content": multiscale,
-                **({"extension_manifest": MANIFEST.model_dump(mode="json")} if traits else {}),
+                **({"extension_manifest": [MANIFEST.model_dump(mode="json")]} if traits else {}),
             }
         )
         refs.append(
-            {"type": "multiscale", "id": node_id, "name": name, "ref": [{"type": "zarr", "path": f"./{layer_dir}"}]}
+            {
+                "type": "multiscale",
+                "id": node_id,
+                "name": name,
+                "ref": {"steps": [{"type": "zarr", "path": f"./{layer_dir}"}]},
+            }
         )
 
         src, dst = _id_ref(cs_id, via=f"./{layer_dir}"), _id_ref(DATASET_CS)
@@ -439,8 +464,9 @@ def wk_to_ome(props: Json, read: Reader) -> dict[str, Json]:
             "type": "scene",
             "coordinate_systems": [
                 {
+                    "type": "coordinate_system",
                     "id": DATASET_CS,
-                    "name": "dataset",
+                    "name": "physical",
                     "axes": [_axis(a, voxel["unit"]) for a in SPACE],
                 }
             ],
@@ -458,12 +484,12 @@ def wk_to_ome(props: Json, read: Reader) -> dict[str, Json]:
         {
             "content": {
                 "type": "collection",
-                "id": DATASET_CS,
+                "id": DATASET,
                 "name": p["id"]["name"],
                 "nodes": refs,
                 "traits": root_traits,
             },
-            "extension_manifest": MANIFEST.model_dump(mode="json"),
+            "extension_manifest": [MANIFEST.model_dump(mode="json")],
         }
     )
     return docs
@@ -482,30 +508,24 @@ def _read_ome(read: Reader, path: str) -> Json:
     if ome is None:
         raise ValueError(f"{path}: no attributes.ome")
     ome = _ome_doc(ome)
-    manifest = ome.get("extension_manifest")
-    if manifest and manifest["id"] == EXT and not manifest["version"].startswith("1."):
-        raise ValueError(f"{path}: unsupported {EXT} version {manifest['version']}")
+    for ext in ome.get("extension_manifest") or []:
+        if ext["id"] == EXT and not ext["version"].startswith("1."):
+            raise ValueError(f"{path}: unsupported {EXT} version {ext['version']}")
     return ome["content"]
 
 
-def _parse_locator(ref: list[Json], layer_dir: str) -> tuple[str, str]:
-    """Return (dataset-relative path, WEBKNOSSOS dataFormat)."""
-    by_type = {cls().type: fmt for fmt, cls in FORMAT_LOCATORS.items()}
-    if len(ref) == 1 and ref[0]["type"] == "zarr" and "path" in ref[0]:
-        return _join(layer_dir, ref[0]["path"]), "zarr3"
-    if len(ref) == 2:
-        head, fmt = ref
+def _parse_locator(ref: Json, layer_dir: str) -> str:
+    """Return the dataset-relative path of a Zarr 3 array locator."""
+    steps = ref["steps"]
+    if len(steps) == 1 and steps[0]["type"] == "zarr" and "path" in steps[0]:
+        return _join(layer_dir, steps[0]["path"])
+    if len(steps) == 2 and steps[1] == {"type": "zarr"}:
+        head = steps[0]
         if head["type"] == t("Url"):
-            path = head["url"]
-        elif head["type"] == "relative":
-            path = _join(layer_dir, head["path"])
-        else:
-            raise ValueError(f"unsupported locator {head}")
-        if fmt["type"] == "zarr" and "path" not in fmt:
-            return path, "zarr3"
-        if fmt["type"] in by_type:
-            return path, by_type[fmt["type"]]
-    raise ValueError(f"unsupported reference pipeline {ref}")
+            return head["url"]
+        if head["type"] == "relative":
+            return _join(layer_dir, head["path"])
+    raise ValueError(f"unsupported array locator {ref}")
 
 
 def ome_to_wk(read: Reader) -> Json:
@@ -522,7 +542,7 @@ def ome_to_wk(read: Reader) -> Json:
     for ref in root["nodes"]:
         if ref["type"] != "multiscale" or "ref" not in ref:
             raise ValueError(f"only multiscale node references are supported, got {ref['type']}")
-        (loc,) = ref["ref"]
+        (loc,) = ref["ref"]["steps"]
         if loc["type"] != "zarr":
             raise ValueError(f"unsupported node locator {loc}")
         layer_dir = posixpath.normpath(loc["path"])
@@ -531,9 +551,9 @@ def ome_to_wk(read: Reader) -> Json:
 
         (ct,) = node["coordinate_transformations"]
         cs = next(c for c in node["coordinate_systems"] if c["id"] == _ref_id(ct["output"]))
-        if ct["type"] != "scale" or ct["input"]["type"] != "multiscale":
+        if ct["type"] != "scale" or ct["input"] != _id_ref(node["id"]):
             raise ValueError(f"{layer_dir}: expected a scale transform from the multiscale")
-        axes = [a["id"] for a in cs["axes"]]
+        axes = [a["name"] for a in cs["axes"]]
         units = {a.get("unit") for a in cs["axes"] if a["type"] == "space"}
         if len(units) != 1 or set(SPACE) - set(axes):
             raise ValueError(f"{layer_dir}: need x, y, z space axes with one unit")
@@ -544,24 +564,21 @@ def ome_to_wk(read: Reader) -> Json:
         name = ref.get("name") or node.get("name") or posixpath.basename(layer_dir)
         lt = traits.get(t("Layer"), {})
         seg = traits.get(t("Segmentation"))
-        mags, formats = [], set()
-        for arr in node["arrays"]:
-            path, fmt = _parse_locator(arr["ref"], layer_dir)
-            formats.add(fmt)
-            (ds,) = [d for d in arr["downsamplingTransformations"] if d["type"] == "scale"]
+        mags = []
+        for arr in node["data"]:
+            path = _parse_locator(arr["ref"], layer_dir)
+            (ds,) = [d for d in arr["downsampling_transformations"] if d["type"] == "scale"]
             mag: Json = {"mag": [round(ds["scale"][axes.index(a)]) for a in SPACE], "path": path}
             if axes != DEFAULT_AXES:
                 mag["axisOrder"] = {a: i for i, a in enumerate(axes) if a in ("c", *SPACE)}
             if "channelIndex" in lt:
                 mag["channelIndex"] = lt["channelIndex"]
             mags.append(mag)
-        if len(formats) != 1:
-            raise ValueError(f"{layer_dir}: arrays must share one data format, got {formats}")
 
         layer: Json = {
             "name": name,
             "category": "segmentation" if seg is not None else "color",
-            "dataFormat": formats.pop(),
+            "dataFormat": "zarr3",
             "mags": mags,
         }
         derived = derive(layer, axes, read)

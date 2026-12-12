@@ -94,32 +94,6 @@
       "title": "Layer",
       "type": "object"
     },
-    "N5": {
-      "additionalProperties": false,
-      "properties": {
-        "type": {
-          "const": "https://omezarr.webknossos.org/v1/N5",
-          "default": "https://omezarr.webknossos.org/v1/N5",
-          "title": "Type",
-          "type": "string"
-        }
-      },
-      "title": "N5",
-      "type": "object"
-    },
-    "NeuroglancerPrecomputed": {
-      "additionalProperties": false,
-      "properties": {
-        "type": {
-          "const": "https://omezarr.webknossos.org/v1/NeuroglancerPrecomputed",
-          "default": "https://omezarr.webknossos.org/v1/NeuroglancerPrecomputed",
-          "title": "Type",
-          "type": "string"
-        }
-      },
-      "title": "NeuroglancerPrecomputed",
-      "type": "object"
-    },
     "Segmentation": {
       "additionalProperties": false,
       "description": "On a multiscale: marks a segmentation (label) layer.\n\nAttachment paths are relative to the multiscale's group.",
@@ -185,7 +159,7 @@
     },
     "Url": {
       "additionalProperties": false,
-      "description": "An absolute URL (e.g. https://, s3://, gs://), as the first pipeline step.",
+      "description": "An absolute URL (e.g. https://, s3://, gs://), as the first locator step.\n\nIt produces a location; a following core `zarr` step opens the array there.",
       "properties": {
         "type": {
           "const": "https://omezarr.webknossos.org/v1/Url",
@@ -225,46 +199,16 @@
       ],
       "title": "ViewConfiguration",
       "type": "object"
-    },
-    "Wkw": {
-      "additionalProperties": false,
-      "properties": {
-        "type": {
-          "const": "https://omezarr.webknossos.org/v1/Wkw",
-          "default": "https://omezarr.webknossos.org/v1/Wkw",
-          "title": "Type",
-          "type": "string"
-        }
-      },
-      "title": "Wkw",
-      "type": "object"
-    },
-    "Zarr2": {
-      "additionalProperties": false,
-      "properties": {
-        "type": {
-          "const": "https://omezarr.webknossos.org/v1/Zarr2",
-          "default": "https://omezarr.webknossos.org/v1/Zarr2",
-          "title": "Type",
-          "type": "string"
-        }
-      },
-      "title": "Zarr2",
-      "type": "object"
     }
   },
   "discriminator": {
     "mapping": {
       "https://omezarr.webknossos.org/v1/Dataset": "#/$defs/Dataset",
       "https://omezarr.webknossos.org/v1/Layer": "#/$defs/Layer",
-      "https://omezarr.webknossos.org/v1/N5": "#/$defs/N5",
-      "https://omezarr.webknossos.org/v1/NeuroglancerPrecomputed": "#/$defs/NeuroglancerPrecomputed",
       "https://omezarr.webknossos.org/v1/Segmentation": "#/$defs/Segmentation",
       "https://omezarr.webknossos.org/v1/ThinPlateSpline": "#/$defs/ThinPlateSpline",
       "https://omezarr.webknossos.org/v1/Url": "#/$defs/Url",
-      "https://omezarr.webknossos.org/v1/ViewConfiguration": "#/$defs/ViewConfiguration",
-      "https://omezarr.webknossos.org/v1/Wkw": "#/$defs/Wkw",
-      "https://omezarr.webknossos.org/v1/Zarr2": "#/$defs/Zarr2"
+      "https://omezarr.webknossos.org/v1/ViewConfiguration": "#/$defs/ViewConfiguration"
     },
     "propertyName": "type"
   },
@@ -286,18 +230,6 @@
     },
     {
       "$ref": "#/$defs/Url"
-    },
-    {
-      "$ref": "#/$defs/Zarr2"
-    },
-    {
-      "$ref": "#/$defs/Wkw"
-    },
-    {
-      "$ref": "#/$defs/N5"
-    },
-    {
-      "$ref": "#/$defs/NeuroglancerPrecomputed"
     }
   ]
 }

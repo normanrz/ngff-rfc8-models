@@ -12,7 +12,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import MISSING, BaseModel, ConfigDict, Field, TypeAdapter
 
-from .extensions import ExtensionManifest, ExtensionManifestSchema
+from .extensions import Extension, ExtensionManifestSchema
 
 EXT = "https://omezarr.webknossos.org/v1/"
 EXT_VERSION = "1.0"
@@ -23,7 +23,7 @@ def t(local: str) -> str:
     return f"{EXT}{local}"
 
 
-MANIFEST = ExtensionManifest(
+MANIFEST = Extension(
     id=EXT,
     version=EXT_VERSION,
     name="WEBKNOSSOS",
@@ -101,30 +101,17 @@ class ThinPlateSpline(_Ext):
     correspondences: JsonObject
 
 
-# --- reference locators ---------------------------------------------------
+# --- locator steps --------------------------------------------------------
 
 
 class Url(_Ext):
-    """An absolute URL (e.g. https://, s3://, gs://), as the first pipeline step."""
+    """An absolute URL (e.g. https://, s3://, gs://), as the first locator step.
+
+    It produces a location; a following core `zarr` step opens the array there.
+    """
 
     type: Literal[f"{EXT}Url"] = f"{EXT}Url"
     url: str
-
-
-class Zarr2(_Ext):
-    type: Literal[f"{EXT}Zarr2"] = f"{EXT}Zarr2"
-
-
-class Wkw(_Ext):
-    type: Literal[f"{EXT}Wkw"] = f"{EXT}Wkw"
-
-
-class N5(_Ext):
-    type: Literal[f"{EXT}N5"] = f"{EXT}N5"
-
-
-class NeuroglancerPrecomputed(_Ext):
-    type: Literal[f"{EXT}NeuroglancerPrecomputed"] = f"{EXT}NeuroglancerPrecomputed"
 
 
 ALL_TYPES = (
@@ -134,19 +121,7 @@ ALL_TYPES = (
     Segmentation,
     ThinPlateSpline,
     Url,
-    Zarr2,
-    Wkw,
-    N5,
-    NeuroglancerPrecomputed,
 )
-
-# WEBKNOSSOS dataFormat -> format locator type (zarr3 uses the core `zarr` locator)
-FORMAT_LOCATORS = {
-    "zarr": Zarr2,
-    "wkw": Wkw,
-    "n5": N5,
-    "neuroglancerPrecomputed": NeuroglancerPrecomputed,
-}
 
 _any_ext = TypeAdapter(
     Annotated[
@@ -155,11 +130,7 @@ _any_ext = TypeAdapter(
         | Layer
         | Segmentation
         | ThinPlateSpline
-        | Url
-        | Zarr2
-        | Wkw
-        | N5
-        | NeuroglancerPrecomputed,
+        | Url,
         Field(discriminator="type"),
     ]
 )
