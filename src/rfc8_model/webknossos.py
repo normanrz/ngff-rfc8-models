@@ -35,14 +35,59 @@ MANIFEST = Extension(
     schemas=[ExtensionManifestSchema(type="jsonschema", url=SCHEMA_URL)],
 )
 
-# Field names are snake_case. Object values (bounding boxes, attachments,
-# view configurations, ...) are copied verbatim from WEBKNOSSOS and keep its
-# camelCase keys.
+# All field names are snake_case, also in nested objects. The one exception is
+# `default_view_configuration`: it is copied verbatim from WEBKNOSSOS, because
+# its keys include layer names.
 JsonObject = dict[str, Any]
 
 
 class _Ext(BaseModel):
     model_config = ConfigDict(extra="forbid")
+
+
+# --- nested objects -------------------------------------------------------
+
+
+class DatasetId(_Ext):
+    name: str
+    team: str
+
+
+class VoxelSize(_Ext):
+    factor: tuple[float, float, float]
+    unit: str
+
+
+class BoundingBox(_Ext):
+    top_left: tuple[int, int, int]
+    width: int
+    height: int
+    depth: int
+
+
+class AdditionalAxis(_Ext):
+    name: str
+    bounds: tuple[int, int]
+    index: int
+
+
+class Attachment(_Ext):
+    name: str
+    # relative to the multiscale's group, or an absolute URL
+    path: str
+    data_format: str
+
+
+class EncodedSegmentId(_Ext):
+    """A segment id too large for a JSON number, e.g. ``{"custom_json_encoding": "bigint", "value": "..."}``."""
+
+    custom_json_encoding: str
+    value: str
+
+
+class Correspondences(_Ext):
+    source: list[tuple[float, float, float]]
+    target: list[tuple[float, float, float]]
 
 
 # --- traits ---------------------------------------------------------------
@@ -52,10 +97,10 @@ class Dataset(_Ext):
     """On the root collection: dataset-level properties that are not derivable."""
 
     type: Literal[f"{EXT}#dataset"] = f"{EXT}#dataset"
-    # legacy `id` object of datasource-properties.json, kept verbatim
-    id: JsonObject | MISSING = MISSING
+    # legacy `id` object of datasource-properties.json
+    id: DatasetId | MISSING = MISSING
     # only written when the dataset has no layers to carry the voxel size
-    voxel_size: JsonObject | MISSING = MISSING
+    voxel_size: VoxelSize | MISSING = MISSING
 
 
 class ViewConfiguration(_Ext):
@@ -77,10 +122,10 @@ class Layer(_Ext):
     """
 
     type: Literal[f"{EXT}#layer"] = f"{EXT}#layer"
-    bounding_box: JsonObject | None | MISSING = MISSING
+    bounding_box: BoundingBox | None | MISSING = MISSING
     element_class: str | None | MISSING = MISSING
     num_channels: int | None | MISSING = MISSING
-    additional_axes: list[JsonObject] | None | MISSING = MISSING
+    additional_axes: list[AdditionalAxis] | None | MISSING = MISSING
     channel_index: int | MISSING = MISSING
 
 
@@ -91,9 +136,10 @@ class Segmentation(_Ext):
     """
 
     type: Literal[f"{EXT}#segmentation"] = f"{EXT}#segmentation"
-    largest_segment_id: int | JsonObject | None | MISSING = MISSING
+    largest_segment_id: int | EncodedSegmentId | None | MISSING = MISSING
     mappings: list[str] | MISSING = MISSING
-    attachments: JsonObject | MISSING = MISSING
+    # attachment kind (`meshes`, `segment_index`, ...) -> one or more attachments
+    attachments: dict[str, Attachment | list[Attachment]] | MISSING = MISSING
 
 
 # --- coordinate transformations ------------------------------------------
@@ -104,7 +150,7 @@ class ThinPlateSpline(_Ext):
 
     model_config = ConfigDict(extra="allow")  # input/output/name from core
     type: Literal[f"{EXT}#thin_plate_spline"] = f"{EXT}#thin_plate_spline"
-    correspondences: JsonObject
+    correspondences: Correspondences
 
 
 # --- locator steps --------------------------------------------------------

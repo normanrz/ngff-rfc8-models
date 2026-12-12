@@ -21,7 +21,9 @@ Anything core RFC-8 cannot express uses the `https://omezarr.webknossos.org/v1` 
 (`src/rfc8_model/webknossos.py`, schema in `extensions/omezarr.webknossos.org/v1/schema.json`).
 Following [ome/ngff-rfc8-revisions#86](https://github.com/ome/ngff-rfc8-revisions/pull/86), its custom
 types are named `<extension id>#<local name>`, e.g. `https://omezarr.webknossos.org/v1#layer`, and the
-major version is part of the id:
+major version is part of the id. All field names are snake_case, also in nested objects; the converter maps
+them to and from the WEBKNOSSOS camelCase keys. Only `default_view_configuration` is copied verbatim, because
+its keys include layer names:
 
 | Local name | Kind | Holds |
 |---|---|---|

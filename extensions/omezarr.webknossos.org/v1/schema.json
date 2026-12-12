@@ -3,6 +3,228 @@
   "$id": "https://omezarr.webknossos.org/v1/schema.json",
   "title": "OME-Zarr RFC-8 WEBKNOSSOS extension",
   "$defs": {
+    "AdditionalAxis": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "bounds": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "integer"
+            }
+          ],
+          "title": "Bounds",
+          "type": "array"
+        },
+        "index": {
+          "title": "Index",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "bounds",
+        "index"
+      ],
+      "title": "AdditionalAxis",
+      "type": "object"
+    },
+    "Attachment": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "data_format": {
+          "title": "Data Format",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "path",
+        "data_format"
+      ],
+      "title": "Attachment",
+      "type": "object"
+    },
+    "BoundingBox": {
+      "additionalProperties": false,
+      "properties": {
+        "top_left": {
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "integer"
+            }
+          ],
+          "title": "Top Left",
+          "type": "array"
+        },
+        "width": {
+          "title": "Width",
+          "type": "integer"
+        },
+        "height": {
+          "title": "Height",
+          "type": "integer"
+        },
+        "depth": {
+          "title": "Depth",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "top_left",
+        "width",
+        "height",
+        "depth"
+      ],
+      "title": "BoundingBox",
+      "type": "object"
+    },
+    "Correspondences": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "items": {
+            "maxItems": 3,
+            "minItems": 3,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "title": "Source",
+          "type": "array"
+        },
+        "target": {
+          "items": {
+            "maxItems": 3,
+            "minItems": 3,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "title": "Target",
+          "type": "array"
+        }
+      },
+      "required": [
+        "source",
+        "target"
+      ],
+      "title": "Correspondences",
+      "type": "object"
+    },
+    "DatasetId": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "team": {
+          "title": "Team",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "team"
+      ],
+      "title": "DatasetId",
+      "type": "object"
+    },
+    "EncodedSegmentId": {
+      "additionalProperties": false,
+      "description": "A segment id too large for a JSON number, e.g. ``{\"custom_json_encoding\": \"bigint\", \"value\": \"...\"}``.",
+      "properties": {
+        "custom_json_encoding": {
+          "title": "Custom Json Encoding",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "custom_json_encoding",
+        "value"
+      ],
+      "title": "EncodedSegmentId",
+      "type": "object"
+    },
+    "VoxelSize": {
+      "additionalProperties": false,
+      "properties": {
+        "factor": {
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Factor",
+          "type": "array"
+        },
+        "unit": {
+          "title": "Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "factor",
+        "unit"
+      ],
+      "title": "VoxelSize",
+      "type": "object"
+    },
     "dataset": {
       "additionalProperties": false,
       "description": "On the root collection: dataset-level properties that are not derivable.",
@@ -14,14 +236,10 @@
           "type": "string"
         },
         "id": {
-          "additionalProperties": true,
-          "title": "Id",
-          "type": "object"
+          "$ref": "#/$defs/DatasetId"
         },
         "voxel_size": {
-          "additionalProperties": true,
-          "title": "Voxel Size",
-          "type": "object"
+          "$ref": "#/$defs/VoxelSize"
         }
       },
       "title": "Dataset",
@@ -40,14 +258,12 @@
         "bounding_box": {
           "anyOf": [
             {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/$defs/BoundingBox"
             },
             {
               "type": "null"
             }
-          ],
-          "title": "Bounding Box"
+          ]
         },
         "element_class": {
           "anyOf": [
@@ -75,8 +291,7 @@
           "anyOf": [
             {
               "items": {
-                "additionalProperties": true,
-                "type": "object"
+                "$ref": "#/$defs/AdditionalAxis"
               },
               "type": "array"
             },
@@ -110,8 +325,7 @@
               "type": "integer"
             },
             {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/$defs/EncodedSegmentId"
             },
             {
               "type": "null"
@@ -127,7 +341,19 @@
           "type": "array"
         },
         "attachments": {
-          "additionalProperties": true,
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Attachment"
+              },
+              {
+                "items": {
+                  "$ref": "#/$defs/Attachment"
+                },
+                "type": "array"
+              }
+            ]
+          },
           "title": "Attachments",
           "type": "object"
         }
@@ -146,9 +372,7 @@
           "type": "string"
         },
         "correspondences": {
-          "additionalProperties": true,
-          "title": "Correspondences",
-          "type": "object"
+          "$ref": "#/$defs/Correspondences"
         }
       },
       "required": [

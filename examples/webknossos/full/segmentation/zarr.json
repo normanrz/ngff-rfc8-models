@@ -106,7 +106,7 @@
           {
             "type": "https://omezarr.webknossos.org/v1#layer",
             "bounding_box": {
-              "topLeft": [
+              "top_left": [
                 10,
                 20,
                 30
@@ -119,7 +119,7 @@
           {
             "type": "https://omezarr.webknossos.org/v1#segmentation",
             "largest_segment_id": {
-              "customJsonEncoding": "bigint",
+              "custom_json_encoding": "bigint",
               "value": "18446744073709551615"
             },
             "mappings": [],
@@ -128,13 +128,13 @@
                 {
                   "name": "m",
                   "path": "./meshes/m.hdf5",
-                  "dataFormat": "hdf5"
+                  "data_format": "hdf5"
                 }
               ],
-              "segmentIndex": {
+              "segment_index": {
                 "name": "si",
                 "path": "./si",
-                "dataFormat": "zarr3"
+                "data_format": "zarr3"
               }
             }
           }

@@ -109,7 +109,7 @@
           {
             "type": "https://omezarr.webknossos.org/v1#layer",
             "bounding_box": {
-              "topLeft": [
+              "top_left": [
                 0,
                 0,
                 0

@@ -18,7 +18,16 @@
       128,
       128
     ],
-    "zoom": 1.5
+    "zoom": 1.5,
+    "layers": {
+      "color": {
+        "isInverted": false,
+        "intensityRange": [
+          0,
+          200
+        ]
+      }
+    }
   },
   "dataLayers": [
     {
