@@ -426,27 +426,6 @@
       "title": "DerivedFrom",
       "type": "object"
     },
-    "max_value": {
-      "additionalProperties": false,
-      "description": "On a multiscale: no value in its arrays is larger than `value`.\n\nFor a segmentation this is the largest segment id. A plain JSON integer,\neven beyond 2**53 (readers that parse numbers as doubles lose precision).",
-      "properties": {
-        "type": {
-          "const": "https://omezarr.webknossos.org/v1#max_value",
-          "default": "https://omezarr.webknossos.org/v1#max_value",
-          "title": "Type",
-          "type": "string"
-        },
-        "value": {
-          "title": "Value",
-          "type": "integer"
-        }
-      },
-      "required": [
-        "value"
-      ],
-      "title": "MaxValue",
-      "type": "object"
-    },
     "mesh": {
       "additionalProperties": false,
       "properties": {
@@ -590,6 +569,42 @@
       "title": "Url",
       "type": "object"
     },
+    "value_range": {
+      "additionalProperties": false,
+      "description": "On a multiscale: no value in its arrays is below `min` or above `max`.\n\nBoth are optional, but at least one is required. For a segmentation, `max`\nis the largest segment id. Integers are plain JSON integers, even beyond\n2**53 (readers that parse numbers as doubles lose precision).",
+      "properties": {
+        "type": {
+          "const": "https://omezarr.webknossos.org/v1#value_range",
+          "default": "https://omezarr.webknossos.org/v1#value_range",
+          "title": "Type",
+          "type": "string"
+        },
+        "min": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Min"
+        },
+        "max": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Max"
+        }
+      },
+      "title": "ValueRange",
+      "type": "object"
+    },
     "view_configuration": {
       "additionalProperties": false,
       "description": "On a collection (dataset) or multiscale (layer): viewer defaults.",
@@ -621,12 +636,12 @@
       "https://omezarr.webknossos.org/v1#cumsum": "#/$defs/cumsum",
       "https://omezarr.webknossos.org/v1#dataset": "#/$defs/dataset",
       "https://omezarr.webknossos.org/v1#derived_from": "#/$defs/derived_from",
-      "https://omezarr.webknossos.org/v1#max_value": "#/$defs/max_value",
       "https://omezarr.webknossos.org/v1#mesh": "#/$defs/mesh",
       "https://omezarr.webknossos.org/v1#segment_index": "#/$defs/segment_index",
       "https://omezarr.webknossos.org/v1#segmentation": "#/$defs/segmentation",
       "https://omezarr.webknossos.org/v1#thin_plate_spline": "#/$defs/thin_plate_spline",
       "https://omezarr.webknossos.org/v1#url": "#/$defs/url",
+      "https://omezarr.webknossos.org/v1#value_range": "#/$defs/value_range",
       "https://omezarr.webknossos.org/v1#view_configuration": "#/$defs/view_configuration"
     },
     "propertyName": "type"
@@ -645,7 +660,7 @@
       "$ref": "#/$defs/segmentation"
     },
     {
-      "$ref": "#/$defs/max_value"
+      "$ref": "#/$defs/value_range"
     },
     {
       "$ref": "#/$defs/derived_from"

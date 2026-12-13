@@ -287,7 +287,7 @@ def test_segmentation_traits_and_attachment_nodes(full: Path) -> None:
     traits = {tr["type"]: tr for tr in seg["traits"]}
     assert traits[f"{EXT}#segmentation"] == {"type": f"{EXT}#segmentation"}
     # uint64 max, a plain integer rather than WEBKNOSSOS' bigint string
-    assert traits[f"{EXT}#max_value"]["value"] == 2**64 - 1
+    assert traits[f"{EXT}#value_range"] == {"type": f"{EXT}#value_range", "max": 2**64 - 1}
     nodes = docs["zarr.json"]["attributes"]["ome"]["content"]["nodes"]
     (mesh,) = [n for n in nodes if n["type"] == f"{EXT}#mesh"]
     assert mesh["traits"] == [
@@ -308,3 +308,13 @@ def test_unknown_attachment_kind_fails(full: Path) -> None:
     props["dataLayers"][1]["attachments"]["skeletons"] = []
     with pytest.raises(ValueError, match="unknown attachment kind 'skeletons'"):
         wk_to_ome(props, fs_reader(full))
+
+
+def test_value_range_needs_a_bound() -> None:
+    from rfc8_model.webknossos import validate
+
+    with pytest.raises(ValueError, match="needs `min`, `max` or both"):
+        validate({"type": f"{EXT}#value_range"})
+    with pytest.raises(ValueError, match="must not exceed"):
+        validate({"type": f"{EXT}#value_range", "min": 2, "max": 1})
+    assert validate({"type": f"{EXT}#value_range", "min": -0.5, "max": 1.5})["min"] == -0.5

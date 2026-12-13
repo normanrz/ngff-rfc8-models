@@ -117,15 +117,25 @@ class Segmentation(_Ext):
     type: Literal[f"{EXT}#segmentation"] = f"{EXT}#segmentation"
 
 
-class MaxValue(_Ext):
-    """On a multiscale: no value in its arrays is larger than `value`.
+class ValueRange(_Ext):
+    """On a multiscale: no value in its arrays is below `min` or above `max`.
 
-    For a segmentation this is the largest segment id. A plain JSON integer,
-    even beyond 2**53 (readers that parse numbers as doubles lose precision).
+    Both are optional, but at least one is required. For a segmentation, `max`
+    is the largest segment id. Integers are plain JSON integers, even beyond
+    2**53 (readers that parse numbers as doubles lose precision).
     """
 
-    type: Literal[f"{EXT}#max_value"] = f"{EXT}#max_value"
-    value: int
+    type: Literal[f"{EXT}#value_range"] = f"{EXT}#value_range"
+    min: int | float | MISSING = MISSING
+    max: int | float | MISSING = MISSING
+
+    @model_validator(mode="after")
+    def _check(self) -> Self:
+        if self.min is MISSING and self.max is MISSING:
+            raise ValueError("value_range needs `min`, `max` or both")
+        if self.min is not MISSING and self.max is not MISSING and self.min > self.max:
+            raise ValueError("value_range `min` must not exceed `max`")
+        return self
 
 
 class DerivedFrom(_Ext):
@@ -212,7 +222,7 @@ ALL_TYPES = (
     ViewConfiguration,
     BoundingBox,
     Segmentation,
-    MaxValue,
+    ValueRange,
     DerivedFrom,
     Mesh,
     Agglomerate,
@@ -229,7 +239,7 @@ _any_ext = TypeAdapter(
         | ViewConfiguration
         | BoundingBox
         | Segmentation
-        | MaxValue
+        | ValueRange
         | DerivedFrom
         | Mesh
         | Agglomerate

@@ -122,8 +122,8 @@
             "type": "https://omezarr.webknossos.org/v1#segmentation"
           },
           {
-            "type": "https://omezarr.webknossos.org/v1#max_value",
-            "value": 18446744073709551615
+            "type": "https://omezarr.webknossos.org/v1#value_range",
+            "max": 18446744073709551615
           }
         ]
       }

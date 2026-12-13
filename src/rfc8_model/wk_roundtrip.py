@@ -526,7 +526,7 @@ def wk_to_ome(props: Json, read: Reader) -> dict[str, Json]:
             raise ValueError(f"layer {name}: unknown category {layer['category']!r}")
         if "largestSegmentId" in layer:
             value = _parse_int(layer["largestSegmentId"])
-            traits.append(_ext({"type": t("max_value"), "value": value}))
+            traits.append(_ext({"type": t("value_range"), "max": value}))
         for key, entries in (layer.get("attachments") or {}).items():
             attachments += _attachment_nodes(key, entries, node_id, taken)
         if layer.get("defaultViewConfiguration"):
@@ -738,8 +738,11 @@ def ome_to_wk(read: Reader) -> Json:
         for key in DERIVED:
             if key in derived:
                 layer[key] = derived[key]
-        if t("max_value") in traits:
-            layer["largestSegmentId"] = _wk_int(traits[t("max_value")]["value"])
+        vmax = traits.get(t("value_range"), {}).get("max")
+        if vmax is not None:
+            if not isinstance(vmax, int):
+                raise ValueError(f"{layer_dir}: value_range max {vmax!r} is not an integer")
+            layer["largestSegmentId"] = _wk_int(vmax)
         if t("view_configuration") in traits:
             layer["defaultViewConfiguration"] = traits[t("view_configuration")]["defaultViewConfiguration"]
         dirs[f"./{layer_dir}"] = len(layers)
