@@ -151,7 +151,7 @@
     },
     "bounding_box": {
       "additionalProperties": false,
-      "description": "On a multiscale: the region of the highest-resolution array that holds data.\n\nIn voxels of that array, along its x, y and z axes. Without this trait the\nwhole array holds data. Everything else WEBKNOSSOS knows about a layer\n(element class, channel count, additional axes) comes from the array.",
+      "description": "On a multiscale: the region of the highest-resolution array that holds data.\n\nOne entry per dimension of that array, in its dimension order, in voxels.\nWithout this trait the whole array holds data. Named like the array\n`bounds` of ZEP 12 (https://github.com/zarr-developers/zeps/pull/72), which\ncould eventually replace this trait. Everything else WEBKNOSSOS knows\nabout a layer (element class, channel count, additional axes) comes from\nthe array.",
       "properties": {
         "type": {
           "const": "https://omezarr.webknossos.org/v1#bounding_box",
@@ -159,41 +159,24 @@
           "title": "Type",
           "type": "string"
         },
-        "top_left": {
-          "maxItems": 3,
-          "minItems": 3,
-          "prefixItems": [
-            {
-              "type": "integer"
-            },
-            {
-              "type": "integer"
-            },
-            {
-              "type": "integer"
-            }
-          ],
-          "title": "Top Left",
+        "inclusive_min": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Inclusive Min",
           "type": "array"
         },
-        "width": {
-          "title": "Width",
-          "type": "integer"
-        },
-        "height": {
-          "title": "Height",
-          "type": "integer"
-        },
-        "depth": {
-          "title": "Depth",
-          "type": "integer"
+        "exclusive_max": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Exclusive Max",
+          "type": "array"
         }
       },
       "required": [
-        "top_left",
-        "width",
-        "height",
-        "depth"
+        "inclusive_min",
+        "exclusive_max"
       ],
       "title": "BoundingBox",
       "type": "object"

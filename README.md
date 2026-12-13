@@ -29,7 +29,7 @@ its keys include layer names:
 |---|---|---|
 | `dataset` | trait on the collection | legacy `id`; voxel size if there are no layers |
 | `view_configuration` | trait on the collection or a multiscale | `default_view_configuration` |
-| `bounding_box` | trait on a multiscale | the layer's bounding box, only when it is smaller than the mag-1 array |
+| `bounding_box` | trait on a multiscale | the layer's bounding box as `inclusive_min`/`exclusive_max` over all mag-1 array dimensions, like the array `bounds` of [ZEP 12](https://github.com/zarr-developers/zeps/pull/72); only when it is smaller than the array |
 | `segmentation` | trait on a multiscale | marks a segmentation layer; `largest_segment_id`, `mappings`, `attachments` |
 | `thin_plate_spline` | coordinate transformation | WEBKNOSSOS thin plate spline, in physical units |
 | `url` | locator step | absolute mag paths (`s3://…`, `https://…`), followed by a core `zarr` step |

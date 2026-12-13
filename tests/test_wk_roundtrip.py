@@ -188,10 +188,9 @@ def test_bounding_box_only_stored_when_cropped(full: Path) -> None:
     (bbox,) = [tr for tr in seg["traits"] if tr["type"] == f"{EXT}#bounding_box"]
     assert bbox == {
         "type": f"{EXT}#bounding_box",
-        "top_left": [10, 20, 30],
-        "width": 1000,
-        "height": 1000,
-        "depth": 480,
+        # c, x, y, z
+        "inclusive_min": [0, 10, 20, 30],
+        "exclusive_max": [1, 1010, 1020, 510],
     }
 
 
@@ -269,3 +268,14 @@ def test_examples_are_up_to_date(name: str) -> None:
     for rel, doc in wk_to_ome(json.loads((root / "datasource-properties.json").read_text()), read).items():
         assert read(rel) == doc, f"{name}/{rel} is stale; run `uv run wk-roundtrip wk2ome {root}`"
     assert roundtrip(root) == []
+
+
+def test_bounding_box_on_non_spatial_axis_fails(full: Path) -> None:
+    assert main(["wk2ome", str(full)]) == 0
+    path = full / "segmentation" / "zarr.json"
+    doc = json.loads(path.read_text())
+    (bbox,) = [tr for tr in doc["attributes"]["ome"]["content"]["traits"] if tr["type"] == f"{EXT}#bounding_box"]
+    bbox["inclusive_min"][0] = 1  # the channel axis
+    path.write_text(json.dumps(doc))
+    with pytest.raises(ValueError, match="can only restrict x, y and z, not c"):
+        ome_to_wk(fs_reader(full))

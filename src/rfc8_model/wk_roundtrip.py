@@ -25,7 +25,8 @@ Mapping:
   types (see ``webknossos.py``). The element class, channel count and
   additional axes are always taken from the mag-1 array's ``zarr.json``; a
   layer whose values differ from it is rejected. A bounding box smaller than
-  the array is kept in a ``bounding_box`` trait.
+  the array is kept in a ``bounding_box`` trait, as ZEP 12 style
+  ``inclusive_min``/``exclusive_max`` over all array dimensions.
 
 WEBKNOSSOS affine matrices and thin plate spline landmarks are in voxel
 coordinates (mag 1). They are converted to physical units for RFC-8.
@@ -268,6 +269,7 @@ def derive(layer: Json, axes: list[str], read: Reader) -> Json:
         },
         "elementClass": DTYPE_TO_ELEMENT_CLASS[meta["data_type"]],
         "numChannels": shape[axes.index("c")] if "c" in axes else 1,
+        "shape": shape,
     }
     extra = [(i, a) for i, a in enumerate(axes) if a not in ("c", *SPACE)]
     if extra:
@@ -279,6 +281,30 @@ def derive(layer: Json, axes: list[str], read: Reader) -> Json:
 
 # Must match the array; WEBKNOSSOS values that differ are rejected.
 DERIVED = ("elementClass", "numChannels", "additionalAxes")
+_SIZES = ("width", "height", "depth")
+
+
+def _bbox_to_bounds(bbox: Json, axes: list[str], shape: list[int]) -> Json:
+    """WEBKNOSSOS bounding box -> ZEP 12 style bounds over all array dimensions."""
+    lo, hi = [0] * len(shape), list(shape)
+    for a, top, size in zip(SPACE, bbox["topLeft"], _SIZES):
+        i = axes.index(a)
+        lo[i], hi[i] = top, top + bbox[size]
+    return {"inclusive_min": lo, "exclusive_max": hi}
+
+
+def _bounds_to_bbox(bounds: Json, axes: list[str], shape: list[int], where: str) -> Json:
+    lo, hi = bounds["inclusive_min"], bounds["exclusive_max"]
+    if len(lo) != len(axes):
+        raise ValueError(f"{where}: bounding_box has {len(lo)} dimensions, expected {len(axes)}")
+    for i, a in enumerate(axes):
+        if a not in SPACE and (lo[i], hi[i]) != (0, shape[i]):
+            raise ValueError(f"{where}: bounding_box can only restrict x, y and z, not {a}")
+    idx = [axes.index(a) for a in SPACE]
+    return {
+        "topLeft": [lo[i] for i in idx],
+        **{size: hi[i] - lo[i] for size, i in zip(_SIZES, idx)},
+    }
 
 
 # Extension objects use snake_case keys, WEBKNOSSOS uses camelCase. These are
@@ -416,7 +442,8 @@ def wk_to_ome(props: Json, read: Reader) -> dict[str, Json]:
         if any("channelIndex" in m for m in layer["mags"]):
             raise ValueError(f"layer {name}: channelIndex cannot be represented")
         if layer["boundingBox"] != derived["boundingBox"]:
-            traits.append(_ext({"type": t("bounding_box"), **layer["boundingBox"]}))
+            bounds = _bbox_to_bounds(layer["boundingBox"], axes, derived["shape"])
+            traits.append(_ext({"type": t("bounding_box"), **bounds}))
         if layer["category"] == "segmentation":
             seg: Json = {"type": t("segmentation")}
             for key in ("largestSegmentId", "mappings"):
@@ -610,7 +637,8 @@ def ome_to_wk(read: Reader) -> Json:
         )
 
         name = ref.get("name") or node.get("name") or posixpath.basename(layer_dir)
-        bbox = traits.get(t("bounding_box"))
+        # read raw: its snake_case keys aren't WEBKNOSSOS keys
+        bbox = next((tr for tr in node.get("traits", []) if tr["type"] == t("bounding_box")), None)
         seg = traits.get(t("segmentation"))
         mags = []
         for arr in node["data"]:
@@ -629,7 +657,7 @@ def ome_to_wk(read: Reader) -> Json:
         }
         derived = derive(layer, axes, read)
         layer["boundingBox"] = (
-            {k: v for k, v in bbox.items() if k != "type"} if bbox else derived["boundingBox"]
+            _bounds_to_bbox(bbox, axes, derived["shape"], layer_dir) if bbox else derived["boundingBox"]
         )
         for key in DERIVED:
             if key in derived:

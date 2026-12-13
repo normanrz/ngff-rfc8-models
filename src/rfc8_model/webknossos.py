@@ -10,9 +10,9 @@ id (``.../v2``); ``EXT_VERSION`` tracks compatible minor versions.
 from __future__ import annotations
 
 import json
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, Self
 
-from pydantic import MISSING, BaseModel, ConfigDict, Field, TypeAdapter
+from pydantic import MISSING, BaseModel, ConfigDict, Field, TypeAdapter, model_validator
 
 from .extensions import Extension, ExtensionManifestSchema
 
@@ -100,16 +100,25 @@ class ViewConfiguration(_Ext):
 class BoundingBox(_Ext):
     """On a multiscale: the region of the highest-resolution array that holds data.
 
-    In voxels of that array, along its x, y and z axes. Without this trait the
-    whole array holds data. Everything else WEBKNOSSOS knows about a layer
-    (element class, channel count, additional axes) comes from the array.
+    One entry per dimension of that array, in its dimension order, in voxels.
+    Without this trait the whole array holds data. Named like the array
+    `bounds` of ZEP 12 (https://github.com/zarr-developers/zeps/pull/72), which
+    could eventually replace this trait. Everything else WEBKNOSSOS knows
+    about a layer (element class, channel count, additional axes) comes from
+    the array.
     """
 
     type: Literal[f"{EXT}#bounding_box"] = f"{EXT}#bounding_box"
-    top_left: tuple[int, int, int]
-    width: int
-    height: int
-    depth: int
+    inclusive_min: list[int]
+    exclusive_max: list[int]
+
+    @model_validator(mode="after")
+    def _check(self) -> Self:
+        if len(self.inclusive_min) != len(self.exclusive_max):
+            raise ValueError("inclusive_min and exclusive_max must have the same length")
+        if any(lo > hi for lo, hi in zip(self.inclusive_min, self.exclusive_max)):
+            raise ValueError("inclusive_min must not exceed exclusive_max")
+        return self
 
 
 class Segmentation(_Ext):
