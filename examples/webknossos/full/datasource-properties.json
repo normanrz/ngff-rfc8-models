@@ -268,35 +268,7 @@
       ]
     },
     {
-      "name": "shared",
-      "category": "color",
-      "dataFormat": "zarr3",
-      "boundingBox": {
-        "topLeft": [
-          0,
-          0,
-          0
-        ],
-        "width": 100,
-        "height": 100,
-        "depth": 100
-      },
-      "elementClass": "uint24",
-      "numChannels": 3,
-      "mags": [
-        {
-          "mag": [
-            1,
-            1,
-            1
-          ],
-          "path": "./shared/1",
-          "channelIndex": 3
-        }
-      ]
-    },
-    {
-      "name": "remote",
+      "name": "rgb",
       "category": "color",
       "dataFormat": "zarr3",
       "boundingBox": {
@@ -309,7 +281,7 @@
         "height": 64,
         "depth": 64
       },
-      "elementClass": "float",
+      "elementClass": "uint24",
       "mags": [
         {
           "mag": [
@@ -317,7 +289,7 @@
             1,
             1
           ],
-          "path": "s3://bucket/ds/color/1"
+          "path": "./rgb/1"
         }
       ]
     }

@@ -3,12 +3,12 @@
 Datasets converted with `wk-roundtrip`. Each one has:
 
 - `datasource-properties.json`: the WEBKNOSSOS input
-- `<layer>/<mag>/zarr.json`: Zarr 3 array metadata only, no chunks. The converter reads it to work out which layer values it doesn't need to store.
+- `<layer>/<mag>/zarr.json`: Zarr 3 array metadata only, no chunks. The converter reads the element class, channel count and additional axes from it.
 - `zarr.json` and `<layer>/zarr.json`: the RFC-8 output, generated with `uv run wk-roundtrip wk2ome examples/webknossos/<name>`
 
 | Example | Shows |
 |---|---|
-| `simple` | A color and a segmentation layer. Every layer value comes from the arrays, so no `Layer` trait is written. |
-| `full` | View configurations, a cropped bounding box, segmentation attachments, affine and thin plate spline transforms, a 4D layer with `t` and a custom axis order, a `channelIndex` into a shared array, and a remote `s3://` mag |
+| `simple` | A color and a segmentation layer whose bounding boxes match the arrays, so no `bounding_box` trait is written |
+| `full` | View configurations, a cropped bounding box, segmentation attachments, affine and thin plate spline transforms, a 4D layer with `t` and a custom axis order, and a `uint24` (RGB) layer stored as three `uint8` channels |
 
 `tests/test_wk_roundtrip.py` checks that the outputs are up to date and round-trip.

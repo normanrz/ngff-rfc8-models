@@ -58,19 +58,6 @@ class VoxelSize(_Ext):
     unit: str
 
 
-class BoundingBox(_Ext):
-    top_left: tuple[int, int, int]
-    width: int
-    height: int
-    depth: int
-
-
-class AdditionalAxis(_Ext):
-    name: str
-    bounds: tuple[int, int]
-    index: int
-
-
 class Attachment(_Ext):
     name: str
     # relative to the multiscale's group, or an absolute URL
@@ -110,23 +97,19 @@ class ViewConfiguration(_Ext):
     default_view_configuration: JsonObject
 
 
-class Layer(_Ext):
-    """On a multiscale: layer properties that differ from what the arrays imply.
+class BoundingBox(_Ext):
+    """On a multiscale: the region of the highest-resolution array that holds data.
 
-    A reader derives each field from the highest-resolution array. That gives
-    `bounding_box` (origin 0, size = array shape), `element_class` (from the
-    data type), `num_channels` (length of the channel axis) and the
-    `additional_axes` bounds (0 to the array shape). A field is present only
-    when its value differs from the derived one. `null` means "explicitly
-    absent".
+    In voxels of that array, along its x, y and z axes. Without this trait the
+    whole array holds data. Everything else WEBKNOSSOS knows about a layer
+    (element class, channel count, additional axes) comes from the array.
     """
 
-    type: Literal[f"{EXT}#layer"] = f"{EXT}#layer"
-    bounding_box: BoundingBox | None | MISSING = MISSING
-    element_class: str | None | MISSING = MISSING
-    num_channels: int | None | MISSING = MISSING
-    additional_axes: list[AdditionalAxis] | None | MISSING = MISSING
-    channel_index: int | MISSING = MISSING
+    type: Literal[f"{EXT}#bounding_box"] = f"{EXT}#bounding_box"
+    top_left: tuple[int, int, int]
+    width: int
+    height: int
+    depth: int
 
 
 class Segmentation(_Ext):
@@ -169,7 +152,7 @@ class Url(_Ext):
 ALL_TYPES = (
     Dataset,
     ViewConfiguration,
-    Layer,
+    BoundingBox,
     Segmentation,
     ThinPlateSpline,
     Url,
@@ -179,7 +162,7 @@ _any_ext = TypeAdapter(
     Annotated[
         Dataset
         | ViewConfiguration
-        | Layer
+        | BoundingBox
         | Segmentation
         | ThinPlateSpline
         | Url,

@@ -2,10 +2,10 @@
   "zarr_format": 3,
   "node_type": "array",
   "shape": [
-    6,
-    100,
-    100,
-    100
+    3,
+    64,
+    64,
+    64
   ],
   "data_type": "uint8",
   "chunk_grid": {

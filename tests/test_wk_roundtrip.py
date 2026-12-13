@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from rfc8_model.webknossos import EXT
-from rfc8_model.wk_roundtrip import fs_reader, main, ome_to_wk, roundtrip, wk_to_ome
+from rfc8_model.wk_roundtrip import fs_reader, main, ome_to_wk, overlay, roundtrip, wk_to_ome
 
 
 def array(root: Path, path: str, shape: list[int], dtype: str) -> None:
@@ -31,7 +31,7 @@ def full(tmp_path: Path) -> Path:
     array(root, "segmentation/1", [1, 1024, 1024, 512], "uint64")
     array(root, "4d/1", [1, 7, 5, 167, 439], "int8")
     array(root, "4d/2", [1, 7, 3, 84, 220], "int8")
-    array(root, "shared/1", [6, 100, 100, 100], "uint8")
+    array(root, "rgb/1", [3, 64, 64, 64], "uint8")
     return dataset(
         root,
         {
@@ -99,22 +99,13 @@ def full(tmp_path: Path) -> Path:
                     ],
                 },
                 {
-                    # second half of a 6-channel array
-                    "name": "shared",
-                    "category": "color",
-                    "boundingBox": {"topLeft": [0, 0, 0], "width": 100, "height": 100, "depth": 100},
-                    "elementClass": "uint24",
-                    "dataFormat": "zarr3",
-                    "numChannels": 3,
-                    "mags": [{"mag": [1, 1, 1], "path": "./shared/1", "channelIndex": 3}],
-                },
-                {
-                    "name": "remote",
+                    # packed RGB: three uint8 channels
+                    "name": "rgb",
                     "category": "color",
                     "boundingBox": {"topLeft": [0, 0, 0], "width": 64, "height": 64, "depth": 64},
-                    "elementClass": "float",
+                    "elementClass": "uint24",
                     "dataFormat": "zarr3",
-                    "mags": [{"mag": [1, 1, 1], "path": "s3://bucket/ds/color/1"}],
+                    "mags": [{"mag": [1, 1, 1], "path": "./rgb/1"}],
                 },
             ],
         },
@@ -125,6 +116,7 @@ def full(tmp_path: Path) -> Path:
 def legacy(tmp_path: Path) -> Path:
     root = tmp_path / "legacy"
     array(root, "color/1", [1, 1024, 1024, 512], "uint8")
+    array(root, "../other_dataset/seg/1", [1, 10, 10, 10], "uint32")
     return dataset(
         root,
         {
@@ -180,13 +172,73 @@ def test_non_zarr3_layers_are_dropped(legacy: Path) -> None:
     assert [n["name"] for n in nodes] == ["color", "seg"]
 
 
-def test_derivable_values_are_not_stored(full: Path) -> None:
-    docs = wk_to_ome(json.loads((full / "datasource-properties.json").read_text()), fs_reader(full))
+def _props(root: Path) -> dict:
+    return json.loads((root / "datasource-properties.json").read_text())
+
+
+def _layer(root: Path, name: str) -> dict:
+    return next(layer for layer in _props(root)["dataLayers"] if layer["name"] == name)
+
+
+def test_bounding_box_only_stored_when_cropped(full: Path) -> None:
+    docs = wk_to_ome(_props(full), fs_reader(full))
     color = docs["color/zarr.json"]["attributes"]["ome"]["content"]
-    assert f"{EXT}#layer" not in {tr["type"] for tr in color["traits"]}
+    assert f"{EXT}#bounding_box" not in {tr["type"] for tr in color.get("traits", [])}
     seg = docs["segmentation/zarr.json"]["attributes"]["ome"]["content"]
-    (layer,) = [tr for tr in seg["traits"] if tr["type"] == f"{EXT}#layer"]
-    assert set(layer) == {"type", "bounding_box"}
+    (bbox,) = [tr for tr in seg["traits"] if tr["type"] == f"{EXT}#bounding_box"]
+    assert bbox == {
+        "type": f"{EXT}#bounding_box",
+        "top_left": [10, 20, 30],
+        "width": 1000,
+        "height": 1000,
+        "depth": 480,
+    }
+
+
+def test_uint24_becomes_three_uint8_channels(full: Path) -> None:
+    layer = _layer_after_roundtrip(full, "rgb")
+    assert (layer["elementClass"], layer["numChannels"]) == ("uint8", 3)
+
+
+def _layer_after_roundtrip(root: Path, name: str) -> dict:
+    read = fs_reader(root)
+    props = ome_to_wk(overlay(read, wk_to_ome(_props(root), read)))
+    return next(layer for layer in props["dataLayers"] if layer["name"] == name)
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        ({"elementClass": "uint16"}, "elementClass 'uint16' differs from the array"),
+        ({"numChannels": 2}, "numChannels 2 differs from the array"),
+        (
+            {"mags": [{"mag": [1, 1, 1], "path": "./color/1", "channelIndex": 1}]},
+            "channelIndex cannot be represented",
+        ),
+        ({"mags": [{"mag": [2, 2, 1], "path": "./color/2-2-1"}]}, "no mag 1"),
+        ({"mags": [{"mag": [1, 1, 1], "path": "s3://bucket/color/1"}]}, "cannot read array metadata"),
+    ],
+)
+def test_unrepresentable_layers_fail(full: Path, change: dict, message: str) -> None:
+    props = _props(full)
+    props["dataLayers"][0].update(change)
+    with pytest.raises(ValueError, match=message):
+        wk_to_ome(props, fs_reader(full))
+
+
+def test_remote_array_metadata_is_read(full: Path) -> None:
+    url = "https://example.org/ds/color/1"
+    local = fs_reader(full)
+    remote = {f"{url}/zarr.json": local("color/1/zarr.json")}
+
+    def read(rel: str):
+        return remote[rel] if rel in remote else local(rel)
+
+    props = _props(full)
+    props["dataLayers"][0]["mags"] = [{"mag": [1, 1, 1], "path": url}]
+    docs = wk_to_ome(props, read)
+    (arr,) = docs["color/zarr.json"]["attributes"]["ome"]["content"]["data"]
+    assert arr["ref"] == {"steps": [{"type": f"{EXT}#url", "url": url}, {"type": "zarr"}]}
 
 
 def test_cli_writes_files(full: Path) -> None:

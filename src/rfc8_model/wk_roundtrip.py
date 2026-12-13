@@ -22,9 +22,10 @@ Mapping:
 * Only ``zarr3`` layers are converted. Layers in other data formats (WKW,
   Zarr 2, N5, Neuroglancer precomputed) are dropped with a warning.
 * Everything else goes into ``https://omezarr.webknossos.org/v1`` traits and
-  types (see ``webknossos.py``). Values that can be derived from the arrays'
-  ``zarr.json`` (bounding box, element class, channel count, axis bounds)
-  are stored only when they differ from the derived value.
+  types (see ``webknossos.py``). The element class, channel count and
+  additional axes are always taken from the mag-1 array's ``zarr.json``; a
+  layer whose values differ from it is rejected. A bounding box smaller than
+  the array is kept in a ``bounding_box`` trait.
 
 WEBKNOSSOS affine matrices and thin plate spline landmarks are in voxel
 coordinates (mag 1). They are converted to physical units for RFC-8.
@@ -40,6 +41,7 @@ import math
 import posixpath
 import re
 import sys
+import urllib.request
 import warnings
 from collections.abc import Callable
 from pathlib import Path
@@ -196,6 +198,8 @@ def normalize_wk(props: Json) -> Json:
     * mag ``path`` is filled in and normalized to ``./...``
     * ``axisOrder`` is present on every mag iff the axes are not ``c,x,y,z``
     * ``channelIndex: 0``, empty ``coordinateTransformations`` and nulls are dropped
+    * ``numChannels`` defaults to 1
+    * ``elementClass: uint24`` (packed RGB) -> ``uint8`` with 3 channels
     """
     p = copy.deepcopy(props)
     p.setdefault("version", 1)
@@ -207,6 +211,10 @@ def normalize_wk(props: Json) -> Json:
             del layer[key]
         if not layer.get("coordinateTransformations"):
             layer.pop("coordinateTransformations", None)
+        layer.setdefault("numChannels", 1)
+        if layer.get("elementClass") == "uint24":
+            layer["elementClass"] = "uint8"
+            layer["numChannels"] = 3
         axes = layer_axes(layer) if layer["mags"] else DEFAULT_AXES
         for mag in layer["mags"]:
             mag["path"] = _norm_rel(
@@ -233,33 +241,34 @@ def normalize_wk(props: Json) -> Json:
 
 
 def _array_meta(read: Reader, path: str) -> Json | None:
-    if _URL.match(path):
-        return None
-    meta = read(posixpath.join(path, "zarr.json"))
+    meta = read(f"{path.rstrip('/')}/zarr.json")
     return meta if meta and meta.get("node_type") == "array" else None
 
 
 def derive(layer: Json, axes: list[str], read: Reader) -> Json:
-    """Layer fields implied by the mag-1 array's zarr.json (if readable)."""
+    """Layer fields implied by the mag-1 array's zarr.json."""
+    where = f"layer {layer['name']}"
     mag1 = next((m for m in layer["mags"] if all(f == 1 for f in m["mag"])), None)
-    meta = mag1 and _array_meta(read, mag1["path"])
+    if mag1 is None:
+        raise ValueError(f"{where}: no mag 1 to read the layer's properties from")
+    meta = _array_meta(read, mag1["path"])
     if meta is None:
-        return {}
+        raise ValueError(f"{where}: cannot read array metadata at {mag1['path']}")
     shape = meta["shape"]
     if len(shape) != len(axes):
-        return {}
+        raise ValueError(f"{where}: array has {len(shape)} dimensions, expected axes {axes}")
+    if meta.get("data_type") not in DTYPE_TO_ELEMENT_CLASS:
+        raise ValueError(f"{where}: unsupported data type {meta.get('data_type')!r}")
     out: Json = {
         "boundingBox": {
             "topLeft": [0, 0, 0],
             "width": shape[axes.index("x")],
             "height": shape[axes.index("y")],
             "depth": shape[axes.index("z")],
-        }
+        },
+        "elementClass": DTYPE_TO_ELEMENT_CLASS[meta["data_type"]],
+        "numChannels": shape[axes.index("c")] if "c" in axes else 1,
     }
-    if meta.get("data_type") in DTYPE_TO_ELEMENT_CLASS:
-        out["elementClass"] = DTYPE_TO_ELEMENT_CLASS[meta["data_type"]]
-    if "c" in axes:
-        out["numChannels"] = shape[axes.index("c")]
     extra = [(i, a) for i, a in enumerate(axes) if a not in ("c", *SPACE)]
     if extra:
         out["additionalAxes"] = [
@@ -268,7 +277,8 @@ def derive(layer: Json, axes: list[str], read: Reader) -> Json:
     return out
 
 
-OVERRIDABLE = ("boundingBox", "elementClass", "numChannels", "additionalAxes")
+# Must match the array; WEBKNOSSOS values that differ are rejected.
+DERIVED = ("elementClass", "numChannels", "additionalAxes")
 
 
 # Extension objects use snake_case keys, WEBKNOSSOS uses camelCase. These are
@@ -397,14 +407,16 @@ def wk_to_ome(props: Json, read: Reader) -> dict[str, Json]:
         traits: list[Json] = []
 
         derived = derive(layer, axes, read)
-        overrides = {k: layer.get(k) for k in OVERRIDABLE if layer.get(k) != derived.get(k)}
-        channel_index = {m.get("channelIndex", 0) for m in layer["mags"]}
-        if len(channel_index) > 1:
-            raise ValueError(f"layer {name}: differing channelIndex per mag is unsupported")
-        if channel_index - {0}:
-            overrides["channelIndex"] = channel_index.pop()
-        if overrides:
-            traits.append(_ext({"type": t("layer"), **overrides}))
+        for key in DERIVED:
+            if layer.get(key) != derived.get(key):
+                raise ValueError(
+                    f"layer {name}: {key} {layer.get(key)!r} differs from the array "
+                    f"({derived.get(key)!r}); this cannot be represented"
+                )
+        if any("channelIndex" in m for m in layer["mags"]):
+            raise ValueError(f"layer {name}: channelIndex cannot be represented")
+        if layer["boundingBox"] != derived["boundingBox"]:
+            traits.append(_ext({"type": t("bounding_box"), **layer["boundingBox"]}))
         if layer["category"] == "segmentation":
             seg: Json = {"type": t("segmentation")}
             for key in ("largestSegmentId", "mappings"):
@@ -598,7 +610,7 @@ def ome_to_wk(read: Reader) -> Json:
         )
 
         name = ref.get("name") or node.get("name") or posixpath.basename(layer_dir)
-        lt = traits.get(t("layer"), {})
+        bbox = traits.get(t("bounding_box"))
         seg = traits.get(t("segmentation"))
         mags = []
         for arr in node["data"]:
@@ -607,8 +619,6 @@ def ome_to_wk(read: Reader) -> Json:
             mag: Json = {"mag": [round(ds["scale"][axes.index(a)]) for a in SPACE], "path": path}
             if axes != DEFAULT_AXES:
                 mag["axisOrder"] = {a: i for i, a in enumerate(axes) if a in ("c", *SPACE)}
-            if "channelIndex" in lt:
-                mag["channelIndex"] = lt["channelIndex"]
             mags.append(mag)
 
         layer: Json = {
@@ -618,13 +628,12 @@ def ome_to_wk(read: Reader) -> Json:
             "mags": mags,
         }
         derived = derive(layer, axes, read)
-        for key in OVERRIDABLE:
-            value = lt[key] if key in lt else derived.get(key)
-            if value is not None:
-                layer[key] = value
-        missing = [k for k in ("boundingBox", "elementClass") if k not in layer]
-        if missing:
-            raise ValueError(f"{layer_dir}: cannot determine {missing} (no array metadata or trait)")
+        layer["boundingBox"] = (
+            {k: v for k, v in bbox.items() if k != "type"} if bbox else derived["boundingBox"]
+        )
+        for key in DERIVED:
+            if key in derived:
+                layer[key] = derived[key]
         if seg is not None:
             for key in ("largestSegmentId", "mappings"):
                 if key in seg:
@@ -678,7 +687,17 @@ def ome_to_wk(read: Reader) -> Json:
 
 
 def fs_reader(root: Path) -> Reader:
+    """Read dataset-relative paths from ``root``, and http(s) URLs over the network."""
+
     def read(rel: str) -> Json | None:
+        if _URL.match(rel):
+            if not rel.startswith(("http://", "https://")):
+                return None  # s3://, gs://, ... would need credentials
+            try:
+                with urllib.request.urlopen(rel, timeout=30) as resp:
+                    return json.load(resp)
+            except (OSError, ValueError):
+                return None
         p = root / rel
         return json.loads(p.read_text()) if p.is_file() else None
 

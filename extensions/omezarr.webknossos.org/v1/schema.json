@@ -3,40 +3,6 @@
   "$id": "https://omezarr.webknossos.org/v1/schema.json",
   "title": "OME-Zarr RFC-8 WEBKNOSSOS extension",
   "$defs": {
-    "AdditionalAxis": {
-      "additionalProperties": false,
-      "properties": {
-        "name": {
-          "title": "Name",
-          "type": "string"
-        },
-        "bounds": {
-          "maxItems": 2,
-          "minItems": 2,
-          "prefixItems": [
-            {
-              "type": "integer"
-            },
-            {
-              "type": "integer"
-            }
-          ],
-          "title": "Bounds",
-          "type": "array"
-        },
-        "index": {
-          "title": "Index",
-          "type": "integer"
-        }
-      },
-      "required": [
-        "name",
-        "bounds",
-        "index"
-      ],
-      "title": "AdditionalAxis",
-      "type": "object"
-    },
     "Attachment": {
       "additionalProperties": false,
       "properties": {
@@ -59,48 +25,6 @@
         "data_format"
       ],
       "title": "Attachment",
-      "type": "object"
-    },
-    "BoundingBox": {
-      "additionalProperties": false,
-      "properties": {
-        "top_left": {
-          "maxItems": 3,
-          "minItems": 3,
-          "prefixItems": [
-            {
-              "type": "integer"
-            },
-            {
-              "type": "integer"
-            },
-            {
-              "type": "integer"
-            }
-          ],
-          "title": "Top Left",
-          "type": "array"
-        },
-        "width": {
-          "title": "Width",
-          "type": "integer"
-        },
-        "height": {
-          "title": "Height",
-          "type": "integer"
-        },
-        "depth": {
-          "title": "Depth",
-          "type": "integer"
-        }
-      },
-      "required": [
-        "top_left",
-        "width",
-        "height",
-        "depth"
-      ],
-      "title": "BoundingBox",
       "type": "object"
     },
     "Correspondences": {
@@ -225,6 +149,55 @@
       "title": "VoxelSize",
       "type": "object"
     },
+    "bounding_box": {
+      "additionalProperties": false,
+      "description": "On a multiscale: the region of the highest-resolution array that holds data.\n\nIn voxels of that array, along its x, y and z axes. Without this trait the\nwhole array holds data. Everything else WEBKNOSSOS knows about a layer\n(element class, channel count, additional axes) comes from the array.",
+      "properties": {
+        "type": {
+          "const": "https://omezarr.webknossos.org/v1#bounding_box",
+          "default": "https://omezarr.webknossos.org/v1#bounding_box",
+          "title": "Type",
+          "type": "string"
+        },
+        "top_left": {
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "integer"
+            }
+          ],
+          "title": "Top Left",
+          "type": "array"
+        },
+        "width": {
+          "title": "Width",
+          "type": "integer"
+        },
+        "height": {
+          "title": "Height",
+          "type": "integer"
+        },
+        "depth": {
+          "title": "Depth",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "top_left",
+        "width",
+        "height",
+        "depth"
+      ],
+      "title": "BoundingBox",
+      "type": "object"
+    },
     "dataset": {
       "additionalProperties": false,
       "description": "On the root collection: dataset-level properties that are not derivable.",
@@ -243,70 +216,6 @@
         }
       },
       "title": "Dataset",
-      "type": "object"
-    },
-    "layer": {
-      "additionalProperties": false,
-      "description": "On a multiscale: layer properties that differ from what the arrays imply.\n\nA reader derives each field from the highest-resolution array. That gives\n`bounding_box` (origin 0, size = array shape), `element_class` (from the\ndata type), `num_channels` (length of the channel axis) and the\n`additional_axes` bounds (0 to the array shape). A field is present only\nwhen its value differs from the derived one. `null` means \"explicitly\nabsent\".",
-      "properties": {
-        "type": {
-          "const": "https://omezarr.webknossos.org/v1#layer",
-          "default": "https://omezarr.webknossos.org/v1#layer",
-          "title": "Type",
-          "type": "string"
-        },
-        "bounding_box": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/BoundingBox"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "element_class": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Element Class"
-        },
-        "num_channels": {
-          "anyOf": [
-            {
-              "type": "integer"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Num Channels"
-        },
-        "additional_axes": {
-          "anyOf": [
-            {
-              "items": {
-                "$ref": "#/$defs/AdditionalAxis"
-              },
-              "type": "array"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Additional Axes"
-        },
-        "channel_index": {
-          "title": "Channel Index",
-          "type": "integer"
-        }
-      },
-      "title": "Layer",
       "type": "object"
     },
     "segmentation": {
@@ -427,8 +336,8 @@
   },
   "discriminator": {
     "mapping": {
+      "https://omezarr.webknossos.org/v1#bounding_box": "#/$defs/bounding_box",
       "https://omezarr.webknossos.org/v1#dataset": "#/$defs/dataset",
-      "https://omezarr.webknossos.org/v1#layer": "#/$defs/layer",
       "https://omezarr.webknossos.org/v1#segmentation": "#/$defs/segmentation",
       "https://omezarr.webknossos.org/v1#thin_plate_spline": "#/$defs/thin_plate_spline",
       "https://omezarr.webknossos.org/v1#url": "#/$defs/url",
@@ -444,7 +353,7 @@
       "$ref": "#/$defs/view_configuration"
     },
     {
-      "$ref": "#/$defs/layer"
+      "$ref": "#/$defs/bounding_box"
     },
     {
       "$ref": "#/$defs/segmentation"

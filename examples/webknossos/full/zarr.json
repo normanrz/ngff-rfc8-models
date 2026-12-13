@@ -64,26 +64,13 @@
             "type": "multiscale"
           },
           {
-            "id": "shared",
-            "name": "shared",
+            "id": "rgb",
+            "name": "rgb",
             "ref": {
               "steps": [
                 {
                   "type": "zarr",
-                  "path": "./shared"
-                }
-              ]
-            },
-            "type": "multiscale"
-          },
-          {
-            "id": "remote",
-            "name": "remote",
-            "ref": {
-              "steps": [
-                {
-                  "type": "zarr",
-                  "path": "./remote"
+                  "path": "./rgb"
                 }
               ]
             },
@@ -266,34 +253,11 @@
                   "steps": [
                     {
                       "type": "zarr",
-                      "path": "./shared"
+                      "path": "./rgb"
                     },
                     {
                       "type": "id",
-                      "id": "shared.physical"
-                    }
-                  ]
-                },
-                "output": {
-                  "steps": [
-                    {
-                      "type": "id",
-                      "id": "dataset.physical"
-                    }
-                  ]
-                },
-                "type": "identity"
-              },
-              {
-                "input": {
-                  "steps": [
-                    {
-                      "type": "zarr",
-                      "path": "./remote"
-                    },
-                    {
-                      "type": "id",
-                      "id": "remote.physical"
+                      "id": "rgb.physical"
                     }
                   ]
                 },

@@ -104,17 +104,15 @@
         ],
         "traits": [
           {
-            "type": "https://omezarr.webknossos.org/v1#layer",
-            "bounding_box": {
-              "top_left": [
-                10,
-                20,
-                30
-              ],
-              "width": 1000,
-              "height": 1000,
-              "depth": 480
-            }
+            "type": "https://omezarr.webknossos.org/v1#bounding_box",
+            "top_left": [
+              10,
+              20,
+              30
+            ],
+            "width": 1000,
+            "height": 1000,
+            "depth": 480
           },
           {
             "type": "https://omezarr.webknossos.org/v1#segmentation",

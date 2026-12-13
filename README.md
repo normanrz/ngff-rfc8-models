@@ -29,7 +29,7 @@ its keys include layer names:
 |---|---|---|
 | `dataset` | trait on the collection | legacy `id`; voxel size if there are no layers |
 | `view_configuration` | trait on the collection or a multiscale | `default_view_configuration` |
-| `layer` | trait on a multiscale | `bounding_box`, `element_class`, `num_channels`, `additional_axes`, `channel_index`, only when they differ from what the mag-1 array's `zarr.json` implies |
+| `bounding_box` | trait on a multiscale | the layer's bounding box, only when it is smaller than the mag-1 array |
 | `segmentation` | trait on a multiscale | marks a segmentation layer; `largest_segment_id`, `mappings`, `attachments` |
 | `thin_plate_spline` | coordinate transformation | WEBKNOSSOS thin plate spline, in physical units |
 | `url` | locator step | absolute mag paths (`s3://…`, `https://…`), followed by a core `zarr` step |
@@ -40,3 +40,7 @@ or `sequence`. Only `zarr3` layers are converted; layers in other data formats (
 Neuroglancer precomputed) are dropped with a warning. The roundtrip compares against a normalized
 form of the input (see `normalize_wk`): legacy `scale` arrays, default mag paths and default
 `axisOrder` are canonicalized, and non-`zarr3` layers are removed.
+
+`elementClass`, `numChannels` and `additionalAxes` always come from the mag-1 array's `zarr.json`, so
+every layer needs a readable mag 1 (local, or over `http(s)://`). A layer whose values differ from the
+array, or that uses `channelIndex`, is rejected. `uint24` is read as three `uint8` channels.
