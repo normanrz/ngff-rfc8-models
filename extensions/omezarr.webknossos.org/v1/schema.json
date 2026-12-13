@@ -3,30 +3,6 @@
   "$id": "https://omezarr.webknossos.org/v1/schema.json",
   "title": "OME-Zarr RFC-8 WEBKNOSSOS extension",
   "$defs": {
-    "Attachment": {
-      "additionalProperties": false,
-      "properties": {
-        "name": {
-          "title": "Name",
-          "type": "string"
-        },
-        "path": {
-          "title": "Path",
-          "type": "string"
-        },
-        "data_format": {
-          "title": "Data Format",
-          "type": "string"
-        }
-      },
-      "required": [
-        "name",
-        "path",
-        "data_format"
-      ],
-      "title": "Attachment",
-      "type": "object"
-    },
     "Correspondences": {
       "additionalProperties": false,
       "properties": {
@@ -78,6 +54,21 @@
       "title": "Correspondences",
       "type": "object"
     },
+    "CustomLocatorStep": {
+      "additionalProperties": true,
+      "properties": {
+        "type": {
+          "pattern": "^.+$",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "CustomLocatorStep",
+      "type": "object"
+    },
     "DatasetId": {
       "additionalProperties": false,
       "properties": {
@@ -97,24 +88,89 @@
       "title": "DatasetId",
       "type": "object"
     },
-    "EncodedSegmentId": {
-      "additionalProperties": false,
-      "description": "A segment id too large for a JSON number, e.g. ``{\"custom_json_encoding\": \"bigint\", \"value\": \"...\"}``.",
+    "IdLocatorStep": {
       "properties": {
-        "custom_json_encoding": {
-          "title": "Custom Json Encoding",
+        "type": {
+          "const": "id",
+          "default": "id",
+          "title": "Type",
           "type": "string"
         },
-        "value": {
-          "title": "Value",
+        "id": {
+          "pattern": "^[a-zA-Z0-9-_.]+$",
+          "title": "Id",
           "type": "string"
         }
       },
       "required": [
-        "custom_json_encoding",
-        "value"
+        "id"
       ],
-      "title": "EncodedSegmentId",
+      "title": "IdLocatorStep",
+      "type": "object"
+    },
+    "JsonLocatorStep": {
+      "properties": {
+        "type": {
+          "const": "json",
+          "default": "json",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "title": "JsonLocatorStep",
+      "type": "object"
+    },
+    "Locator": {
+      "properties": {
+        "steps": {
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/RelativeLocatorStep"
+              },
+              {
+                "$ref": "#/$defs/ZarrLocatorStep"
+              },
+              {
+                "$ref": "#/$defs/JsonLocatorStep"
+              },
+              {
+                "$ref": "#/$defs/IdLocatorStep"
+              },
+              {
+                "$ref": "#/$defs/CustomLocatorStep"
+              }
+            ]
+          },
+          "minItems": 1,
+          "title": "Steps",
+          "type": "array"
+        }
+      },
+      "required": [
+        "steps"
+      ],
+      "title": "Locator",
+      "type": "object"
+    },
+    "RelativeLocatorStep": {
+      "properties": {
+        "type": {
+          "const": "relative",
+          "default": "relative",
+          "title": "Type",
+          "type": "string"
+        },
+        "path": {
+          "pattern": "^.+$",
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "RelativeLocatorStep",
       "type": "object"
     },
     "VoxelSize": {
@@ -149,6 +205,67 @@
       "title": "VoxelSize",
       "type": "object"
     },
+    "ZarrLocatorStep": {
+      "properties": {
+        "type": {
+          "const": "zarr",
+          "default": "zarr",
+          "title": "Type",
+          "type": "string"
+        },
+        "path": {
+          "pattern": "^.+$",
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "title": "ZarrLocatorStep",
+      "type": "object"
+    },
+    "agglomerate": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-zA-Z0-9-_.]+$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "pattern": "^.+$",
+          "title": "Name",
+          "type": "string"
+        },
+        "data_format": {
+          "title": "Data Format",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/Locator"
+        },
+        "traits": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Traits",
+          "type": "array"
+        },
+        "type": {
+          "const": "https://omezarr.webknossos.org/v1#agglomerate",
+          "default": "https://omezarr.webknossos.org/v1#agglomerate",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "data_format",
+        "data"
+      ],
+      "title": "Agglomerate",
+      "type": "object"
+    },
     "bounding_box": {
       "additionalProperties": false,
       "description": "On a multiscale: the region of the highest-resolution array that holds data.\n\nOne entry per dimension of that array, in its dimension order, in voxels.\nWithout this trait the whole array holds data. Named like the array\n`bounds` of ZEP 12 (https://github.com/zarr-developers/zeps/pull/72), which\ncould eventually replace this trait. Everything else WEBKNOSSOS knows\nabout a layer (element class, channel count, additional axes) comes from\nthe array.",
@@ -181,6 +298,94 @@
       "title": "BoundingBox",
       "type": "object"
     },
+    "connectome": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-zA-Z0-9-_.]+$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "pattern": "^.+$",
+          "title": "Name",
+          "type": "string"
+        },
+        "data_format": {
+          "title": "Data Format",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/Locator"
+        },
+        "traits": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Traits",
+          "type": "array"
+        },
+        "type": {
+          "const": "https://omezarr.webknossos.org/v1#connectome",
+          "default": "https://omezarr.webknossos.org/v1#connectome",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "data_format",
+        "data"
+      ],
+      "title": "Connectome",
+      "type": "object"
+    },
+    "cumsum": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-zA-Z0-9-_.]+$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "pattern": "^.+$",
+          "title": "Name",
+          "type": "string"
+        },
+        "data_format": {
+          "title": "Data Format",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/Locator"
+        },
+        "traits": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Traits",
+          "type": "array"
+        },
+        "type": {
+          "const": "https://omezarr.webknossos.org/v1#cumsum",
+          "default": "https://omezarr.webknossos.org/v1#cumsum",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "data_format",
+        "data"
+      ],
+      "title": "Cumsum",
+      "type": "object"
+    },
     "dataset": {
       "additionalProperties": false,
       "description": "On the root collection: dataset-level properties that are not derivable.",
@@ -201,53 +406,144 @@
       "title": "Dataset",
       "type": "object"
     },
+    "derived_from": {
+      "additionalProperties": false,
+      "description": "On a node: the node was computed from the node that `source` locates.",
+      "properties": {
+        "type": {
+          "const": "https://omezarr.webknossos.org/v1#derived_from",
+          "default": "https://omezarr.webknossos.org/v1#derived_from",
+          "title": "Type",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/Locator"
+        }
+      },
+      "required": [
+        "source"
+      ],
+      "title": "DerivedFrom",
+      "type": "object"
+    },
+    "max_value": {
+      "additionalProperties": false,
+      "description": "On a multiscale: no value in its arrays is larger than `value`.\n\nFor a segmentation this is the largest segment id. A plain JSON integer,\neven beyond 2**53 (readers that parse numbers as doubles lose precision).",
+      "properties": {
+        "type": {
+          "const": "https://omezarr.webknossos.org/v1#max_value",
+          "default": "https://omezarr.webknossos.org/v1#max_value",
+          "title": "Type",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "title": "MaxValue",
+      "type": "object"
+    },
+    "mesh": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-zA-Z0-9-_.]+$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "pattern": "^.+$",
+          "title": "Name",
+          "type": "string"
+        },
+        "data_format": {
+          "title": "Data Format",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/Locator"
+        },
+        "traits": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Traits",
+          "type": "array"
+        },
+        "type": {
+          "const": "https://omezarr.webknossos.org/v1#mesh",
+          "default": "https://omezarr.webknossos.org/v1#mesh",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "data_format",
+        "data"
+      ],
+      "title": "Mesh",
+      "type": "object"
+    },
+    "segment_index": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-zA-Z0-9-_.]+$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "pattern": "^.+$",
+          "title": "Name",
+          "type": "string"
+        },
+        "data_format": {
+          "title": "Data Format",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/Locator"
+        },
+        "traits": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Traits",
+          "type": "array"
+        },
+        "type": {
+          "const": "https://omezarr.webknossos.org/v1#segment_index",
+          "default": "https://omezarr.webknossos.org/v1#segment_index",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "data_format",
+        "data"
+      ],
+      "title": "SegmentIndex",
+      "type": "object"
+    },
     "segmentation": {
       "additionalProperties": false,
-      "description": "On a multiscale: marks a segmentation (label) layer.\n\nAttachment paths are relative to the multiscale's group.",
+      "description": "On a multiscale: marks a segmentation (label) layer.\n\nHas no fields. A stand-in until the labels sub-RFC defines label traits.",
       "properties": {
         "type": {
           "const": "https://omezarr.webknossos.org/v1#segmentation",
           "default": "https://omezarr.webknossos.org/v1#segmentation",
           "title": "Type",
           "type": "string"
-        },
-        "largest_segment_id": {
-          "anyOf": [
-            {
-              "type": "integer"
-            },
-            {
-              "$ref": "#/$defs/EncodedSegmentId"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Largest Segment Id"
-        },
-        "mappings": {
-          "items": {
-            "type": "string"
-          },
-          "title": "Mappings",
-          "type": "array"
-        },
-        "attachments": {
-          "additionalProperties": {
-            "anyOf": [
-              {
-                "$ref": "#/$defs/Attachment"
-              },
-              {
-                "items": {
-                  "$ref": "#/$defs/Attachment"
-                },
-                "type": "array"
-              }
-            ]
-          },
-          "title": "Attachments",
-          "type": "object"
         }
       },
       "title": "Segmentation",
@@ -319,8 +615,15 @@
   },
   "discriminator": {
     "mapping": {
+      "https://omezarr.webknossos.org/v1#agglomerate": "#/$defs/agglomerate",
       "https://omezarr.webknossos.org/v1#bounding_box": "#/$defs/bounding_box",
+      "https://omezarr.webknossos.org/v1#connectome": "#/$defs/connectome",
+      "https://omezarr.webknossos.org/v1#cumsum": "#/$defs/cumsum",
       "https://omezarr.webknossos.org/v1#dataset": "#/$defs/dataset",
+      "https://omezarr.webknossos.org/v1#derived_from": "#/$defs/derived_from",
+      "https://omezarr.webknossos.org/v1#max_value": "#/$defs/max_value",
+      "https://omezarr.webknossos.org/v1#mesh": "#/$defs/mesh",
+      "https://omezarr.webknossos.org/v1#segment_index": "#/$defs/segment_index",
       "https://omezarr.webknossos.org/v1#segmentation": "#/$defs/segmentation",
       "https://omezarr.webknossos.org/v1#thin_plate_spline": "#/$defs/thin_plate_spline",
       "https://omezarr.webknossos.org/v1#url": "#/$defs/url",
@@ -340,6 +643,27 @@
     },
     {
       "$ref": "#/$defs/segmentation"
+    },
+    {
+      "$ref": "#/$defs/max_value"
+    },
+    {
+      "$ref": "#/$defs/derived_from"
+    },
+    {
+      "$ref": "#/$defs/mesh"
+    },
+    {
+      "$ref": "#/$defs/agglomerate"
+    },
+    {
+      "$ref": "#/$defs/connectome"
+    },
+    {
+      "$ref": "#/$defs/segment_index"
+    },
+    {
+      "$ref": "#/$defs/cumsum"
     },
     {
       "$ref": "#/$defs/thin_plate_spline"

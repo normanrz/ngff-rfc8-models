@@ -93,7 +93,6 @@
         "customJsonEncoding": "bigint",
         "value": "18446744073709551615"
       },
-      "mappings": [],
       "attachments": {
         "meshes": [
           {
@@ -106,7 +105,14 @@
           "name": "si",
           "path": "./segmentation/si",
           "dataFormat": "zarr3"
-        }
+        },
+        "agglomerates": [
+          {
+            "name": "agglomerate_view_70",
+            "path": "./segmentation/agglomerates/agglomerate_view_70.hdf5",
+            "dataFormat": "hdf5"
+          }
+        ]
       },
       "mags": [
         {

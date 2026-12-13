@@ -279,3 +279,32 @@ def test_bounding_box_on_non_spatial_axis_fails(full: Path) -> None:
     path.write_text(json.dumps(doc))
     with pytest.raises(ValueError, match="can only restrict x, y and z, not c"):
         ome_to_wk(fs_reader(full))
+
+
+def test_segmentation_traits_and_attachment_nodes(full: Path) -> None:
+    docs = wk_to_ome(_props(full), fs_reader(full))
+    seg = docs["segmentation/zarr.json"]["attributes"]["ome"]["content"]
+    traits = {tr["type"]: tr for tr in seg["traits"]}
+    assert traits[f"{EXT}#segmentation"] == {"type": f"{EXT}#segmentation"}
+    # uint64 max, a plain integer rather than WEBKNOSSOS' bigint string
+    assert traits[f"{EXT}#max_value"]["value"] == 2**64 - 1
+    nodes = docs["zarr.json"]["attributes"]["ome"]["content"]["nodes"]
+    (mesh,) = [n for n in nodes if n["type"] == f"{EXT}#mesh"]
+    assert mesh["traits"] == [
+        {"type": f"{EXT}#derived_from", "source": {"steps": [{"type": "id", "id": "segmentation"}]}}
+    ]
+    assert mesh["data"] == {"steps": [{"type": "relative", "path": "./segmentation/meshes/m.hdf5"}]}
+
+
+def test_mappings_are_dropped(full: Path) -> None:
+    props = _props(full)
+    props["dataLayers"][1]["mappings"] = ["m1"]
+    with pytest.warns(UserWarning, match="layer segmentation: dropping mappings"):
+        wk_to_ome(props, fs_reader(full))
+
+
+def test_unknown_attachment_kind_fails(full: Path) -> None:
+    props = _props(full)
+    props["dataLayers"][1]["attachments"]["skeletons"] = []
+    with pytest.raises(ValueError, match="unknown attachment kind 'skeletons'"):
+        wk_to_ome(props, fs_reader(full))

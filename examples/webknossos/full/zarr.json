@@ -75,6 +75,87 @@
               ]
             },
             "type": "multiscale"
+          },
+          {
+            "type": "https://omezarr.webknossos.org/v1#mesh",
+            "id": "segmentation.meshes.m",
+            "name": "m",
+            "traits": [
+              {
+                "type": "https://omezarr.webknossos.org/v1#derived_from",
+                "source": {
+                  "steps": [
+                    {
+                      "type": "id",
+                      "id": "segmentation"
+                    }
+                  ]
+                }
+              }
+            ],
+            "data_format": "hdf5",
+            "data": {
+              "steps": [
+                {
+                  "type": "relative",
+                  "path": "./segmentation/meshes/m.hdf5"
+                }
+              ]
+            }
+          },
+          {
+            "type": "https://omezarr.webknossos.org/v1#segment_index",
+            "id": "segmentation.segment_index.si",
+            "name": "si",
+            "traits": [
+              {
+                "type": "https://omezarr.webknossos.org/v1#derived_from",
+                "source": {
+                  "steps": [
+                    {
+                      "type": "id",
+                      "id": "segmentation"
+                    }
+                  ]
+                }
+              }
+            ],
+            "data_format": "zarr3",
+            "data": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./segmentation/si"
+                }
+              ]
+            }
+          },
+          {
+            "type": "https://omezarr.webknossos.org/v1#agglomerate",
+            "id": "segmentation.agglomerates.agglomerate_view_70",
+            "name": "agglomerate_view_70",
+            "traits": [
+              {
+                "type": "https://omezarr.webknossos.org/v1#derived_from",
+                "source": {
+                  "steps": [
+                    {
+                      "type": "id",
+                      "id": "segmentation"
+                    }
+                  ]
+                }
+              }
+            ],
+            "data_format": "hdf5",
+            "data": {
+              "steps": [
+                {
+                  "type": "relative",
+                  "path": "./segmentation/agglomerates/agglomerate_view_70.hdf5"
+                }
+              ]
+            }
           }
         ],
         "traits": [

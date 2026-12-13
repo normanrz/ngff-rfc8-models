@@ -119,26 +119,11 @@
             ]
           },
           {
-            "type": "https://omezarr.webknossos.org/v1#segmentation",
-            "largest_segment_id": {
-              "custom_json_encoding": "bigint",
-              "value": "18446744073709551615"
-            },
-            "mappings": [],
-            "attachments": {
-              "meshes": [
-                {
-                  "name": "m",
-                  "path": "./meshes/m.hdf5",
-                  "data_format": "hdf5"
-                }
-              ],
-              "segment_index": {
-                "name": "si",
-                "path": "./si",
-                "data_format": "zarr3"
-              }
-            }
+            "type": "https://omezarr.webknossos.org/v1#segmentation"
+          },
+          {
+            "type": "https://omezarr.webknossos.org/v1#max_value",
+            "value": 18446744073709551615
           }
         ]
       }

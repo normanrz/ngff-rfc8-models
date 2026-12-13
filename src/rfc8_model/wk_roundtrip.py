@@ -49,7 +49,7 @@ from pathlib import Path
 from typing import Any
 
 from .aux import VERSION, OmeAttributes
-from .webknossos import EXT, MANIFEST, t
+from .webknossos import ATTACHMENTS, EXT, MANIFEST, t
 from .webknossos import json_schema as ext_json_schema
 from .webknossos import validate as validate_ext
 
@@ -191,6 +191,24 @@ def _is_zarr3(layer: Json) -> bool:
     return layer.get("dataFormat") == "zarr3"
 
 
+MAX_SAFE_INT = 2**53 - 1
+
+
+def _parse_int(value: int | Json) -> int:
+    """WEBKNOSSOS integer, possibly ``{"customJsonEncoding": "bigint", "value": "..."}``."""
+    if isinstance(value, dict):
+        if value.get("customJsonEncoding") != "bigint":
+            raise ValueError(f"unsupported integer encoding {value}")
+        return int(value["value"])
+    return value
+
+
+def _wk_int(value: int) -> int | Json:
+    if value > MAX_SAFE_INT:
+        return {"customJsonEncoding": "bigint", "value": str(value)}
+    return value
+
+
 def normalize_wk(props: Json) -> Json:
     """Canonical form of a datasource-properties.json.
 
@@ -201,6 +219,8 @@ def normalize_wk(props: Json) -> Json:
     * ``channelIndex: 0``, empty ``coordinateTransformations`` and nulls are dropped
     * ``numChannels`` defaults to 1
     * ``elementClass: uint24`` (packed RGB) -> ``uint8`` with 3 channels
+    * ``mappings`` are dropped
+    * ``largestSegmentId`` is a number, or a bigint object above 2**53 - 1
     """
     p = copy.deepcopy(props)
     p.setdefault("version", 1)
@@ -213,6 +233,9 @@ def normalize_wk(props: Json) -> Json:
         if not layer.get("coordinateTransformations"):
             layer.pop("coordinateTransformations", None)
         layer.setdefault("numChannels", 1)
+        layer.pop("mappings", None)
+        if "largestSegmentId" in layer:
+            layer["largestSegmentId"] = _wk_int(_parse_int(layer["largestSegmentId"]))
         if layer.get("elementClass") == "uint24":
             layer["elementClass"] = "uint8"
             layer["numChannels"] = 3
@@ -407,6 +430,56 @@ def _axis(name: str, unit: str) -> Json:
     return {"type": "index", "name": name}
 
 
+# node type -> (WEBKNOSSOS attachment key, whether the key holds a list)
+ATTACHMENT_TYPES = {
+    cls.model_fields["type"].default: (key, is_list) for key, (cls, is_list) in ATTACHMENTS.items()
+}
+
+
+def _attachment_locator(path: str, data_format: str) -> Json:
+    """Locator for a dataset-relative attachment path, from the root document."""
+    if _URL.match(path):
+        steps: list[Json] = [{"type": t("url"), "url": path}]
+    elif data_format == "zarr3" and not path.startswith(".."):
+        return {"steps": [{"type": "zarr", "path": path}]}
+    else:
+        steps = [{"type": "relative", "path": path}]
+    if data_format == "zarr3":
+        steps.append({"type": "zarr"})
+    return {"steps": steps}
+
+
+def _attachment_path(locator: Json) -> str:
+    head = locator["steps"][0]
+    if head["type"] == t("url"):
+        return head["url"]
+    if head["type"] in ("zarr", "relative"):
+        return _norm_rel(head["path"])
+    raise ValueError(f"unsupported attachment locator {locator}")
+
+
+def _attachment_nodes(key: str, entries: Json | list[Json], layer_id: str, taken: set[str]) -> list[Json]:
+    """One custom node per attachment, derived from the layer's node reference."""
+    if key not in ATTACHMENTS:
+        raise ValueError(f"layer {layer_id}: unknown attachment kind {key!r}")
+    cls, is_list = ATTACHMENTS[key]
+    nodes = []
+    for a in entries if is_list else [entries]:
+        nodes.append(
+            _ext(
+                {
+                    "type": cls.model_fields["type"].default,
+                    "id": _safe_id(f"{layer_id}.{_snake(key)}.{a['name']}", taken),
+                    "name": a["name"],
+                    "dataFormat": a["dataFormat"],
+                    "data": _attachment_locator(a["path"], a["dataFormat"]),
+                    "traits": [_ext({"type": t("derived_from"), "source": _id_ref(layer_id)})],
+                }
+            )
+        )
+    return nodes
+
+
 def wk_to_ome(props: Json, read: Reader) -> dict[str, Json]:
     """Return ``{dataset-relative path: zarr.json document}``."""
     for layer in props["dataLayers"]:
@@ -416,12 +489,15 @@ def wk_to_ome(props: Json, read: Reader) -> dict[str, Json]:
                 "(only zarr3 is supported)",
                 stacklevel=2,
             )
+        if layer.get("mappings"):
+            warnings.warn(f"layer {layer['name']}: dropping mappings", stacklevel=2)
     p = normalize_wk(props)
     voxel = p["scale"]
     s = list(voxel["factor"])
     taken: set[str] = set()
     docs: dict[str, Json] = {}
     refs: list[Json] = []
+    attachments: list[Json] = []
     scene: list[Json] = []
 
     for layer in p["dataLayers"]:
@@ -445,19 +521,14 @@ def wk_to_ome(props: Json, read: Reader) -> dict[str, Json]:
             bounds = _bbox_to_bounds(layer["boundingBox"], axes, derived["shape"])
             traits.append(_ext({"type": t("bounding_box"), **bounds}))
         if layer["category"] == "segmentation":
-            seg: Json = {"type": t("segmentation")}
-            for key in ("largestSegmentId", "mappings"):
-                if key in layer:
-                    seg[key] = layer[key]
-            if layer.get("attachments"):
-                att = copy.deepcopy(layer["attachments"])
-                for v in att.values():
-                    for a in v if isinstance(v, list) else [v]:
-                        a["path"] = _relative_to(a["path"], layer_dir)
-                seg["attachments"] = att
-            traits.append(_ext(seg))
+            traits.append(_ext({"type": t("segmentation")}))
         elif layer["category"] != "color":
             raise ValueError(f"layer {name}: unknown category {layer['category']!r}")
+        if "largestSegmentId" in layer:
+            value = _parse_int(layer["largestSegmentId"])
+            traits.append(_ext({"type": t("max_value"), "value": value}))
+        for key, entries in (layer.get("attachments") or {}).items():
+            attachments += _attachment_nodes(key, entries, node_id, taken)
         if layer.get("defaultViewConfiguration"):
             traits.append(
                 _ext(
@@ -561,7 +632,7 @@ def wk_to_ome(props: Json, read: Reader) -> dict[str, Json]:
                 "type": "collection",
                 "id": DATASET,
                 "name": p["id"]["name"],
-                "nodes": refs,
+                "nodes": refs + attachments,
                 "traits": root_traits,
             },
             "extension_manifest": [MANIFEST.model_dump(mode="json")],
@@ -614,7 +685,12 @@ def ome_to_wk(read: Reader) -> Json:
     layers: list[Json] = []
     scales: list[Json] = []
     dirs: dict[str, int] = {}  # layer dir (./name) -> index in layers
+    ids: dict[str, int] = {}  # node reference id -> index in layers
+    attachment_nodes: list[Json] = []
     for ref in root["nodes"]:
+        if ref["type"] in ATTACHMENT_TYPES:
+            attachment_nodes.append(ref)
+            continue
         if ref["type"] != "multiscale" or "ref" not in ref:
             raise ValueError(f"only multiscale node references are supported, got {ref['type']}")
         (loc,) = ref["ref"]["steps"]
@@ -662,20 +738,29 @@ def ome_to_wk(read: Reader) -> Json:
         for key in DERIVED:
             if key in derived:
                 layer[key] = derived[key]
-        if seg is not None:
-            for key in ("largestSegmentId", "mappings"):
-                if key in seg:
-                    layer[key] = seg[key]
-            if "attachments" in seg:
-                att = copy.deepcopy(seg["attachments"])
-                for v in att.values():
-                    for a in v if isinstance(v, list) else [v]:
-                        a["path"] = _join(layer_dir, a["path"])
-                layer["attachments"] = att
+        if t("max_value") in traits:
+            layer["largestSegmentId"] = _wk_int(traits[t("max_value")]["value"])
         if t("view_configuration") in traits:
             layer["defaultViewConfiguration"] = traits[t("view_configuration")]["defaultViewConfiguration"]
         dirs[f"./{layer_dir}"] = len(layers)
+        ids[ref["id"]] = len(layers)
         layers.append(layer)
+
+    for node in attachment_nodes:
+        key, is_list = ATTACHMENT_TYPES[node["type"]]
+        (src,) = [tr["source"] for tr in node.get("traits", []) if tr["type"] == t("derived_from")]
+        if _ref_id(src) not in ids:
+            raise ValueError(f"attachment {node['id']}: derived from unknown layer {_ref_id(src)!r}")
+        entry = {
+            "name": node["name"],
+            "path": _attachment_path(node["data"]),
+            "dataFormat": node["data_format"],
+        }
+        att = layers[ids[_ref_id(src)]].setdefault("attachments", {})
+        if is_list:
+            att.setdefault(key, []).append(entry)
+        else:
+            att[key] = entry
 
     if scales:
         voxel = scales[0]

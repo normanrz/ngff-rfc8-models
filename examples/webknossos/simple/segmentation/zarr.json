@@ -126,8 +126,11 @@
         ],
         "traits": [
           {
-            "type": "https://omezarr.webknossos.org/v1#segmentation",
-            "largest_segment_id": 1023
+            "type": "https://omezarr.webknossos.org/v1#segmentation"
+          },
+          {
+            "type": "https://omezarr.webknossos.org/v1#max_value",
+            "value": 1023
           }
         ]
       }

@@ -15,6 +15,7 @@ from typing import Annotated, Any, Literal, Self
 from pydantic import MISSING, BaseModel, ConfigDict, Field, TypeAdapter, model_validator
 
 from .extensions import Extension, ExtensionManifestSchema
+from .models import Id, Locator, Name
 
 EXT = "https://omezarr.webknossos.org/v1"
 EXT_VERSION = "1.0"
@@ -56,20 +57,6 @@ class DatasetId(_Ext):
 class VoxelSize(_Ext):
     factor: tuple[float, float, float]
     unit: str
-
-
-class Attachment(_Ext):
-    name: str
-    # relative to the multiscale's group, or an absolute URL
-    path: str
-    data_format: str
-
-
-class EncodedSegmentId(_Ext):
-    """A segment id too large for a JSON number, e.g. ``{"custom_json_encoding": "bigint", "value": "..."}``."""
-
-    custom_json_encoding: str
-    value: str
 
 
 class Correspondences(_Ext):
@@ -124,14 +111,76 @@ class BoundingBox(_Ext):
 class Segmentation(_Ext):
     """On a multiscale: marks a segmentation (label) layer.
 
-    Attachment paths are relative to the multiscale's group.
+    Has no fields. A stand-in until the labels sub-RFC defines label traits.
     """
 
     type: Literal[f"{EXT}#segmentation"] = f"{EXT}#segmentation"
-    largest_segment_id: int | EncodedSegmentId | None | MISSING = MISSING
-    mappings: list[str] | MISSING = MISSING
-    # attachment kind (`meshes`, `segment_index`, ...) -> one or more attachments
-    attachments: dict[str, Attachment | list[Attachment]] | MISSING = MISSING
+
+
+class MaxValue(_Ext):
+    """On a multiscale: no value in its arrays is larger than `value`.
+
+    For a segmentation this is the largest segment id. A plain JSON integer,
+    even beyond 2**53 (readers that parse numbers as doubles lose precision).
+    """
+
+    type: Literal[f"{EXT}#max_value"] = f"{EXT}#max_value"
+    value: int
+
+
+class DerivedFrom(_Ext):
+    """On a node: the node was computed from the node that `source` locates."""
+
+    type: Literal[f"{EXT}#derived_from"] = f"{EXT}#derived_from"
+    source: Locator
+
+
+# --- nodes ------------------------------------------------------------------
+
+
+class _AttachmentNode(_Ext):
+    """A file that belongs to a layer, e.g. precomputed meshes.
+
+    Its layer is named by a `derived_from` trait. `data` locates the file
+    relative to the document that declares the node; `data_format` is the
+    WEBKNOSSOS name of its format (`hdf5`, `zarr3`, `json`, ...).
+    """
+
+    id: Id
+    name: Name
+    data_format: str
+    data: Locator
+    traits: list[JsonObject] | MISSING = MISSING
+
+
+class Mesh(_AttachmentNode):
+    type: Literal[f"{EXT}#mesh"] = f"{EXT}#mesh"
+
+
+class Agglomerate(_AttachmentNode):
+    type: Literal[f"{EXT}#agglomerate"] = f"{EXT}#agglomerate"
+
+
+class Connectome(_AttachmentNode):
+    type: Literal[f"{EXT}#connectome"] = f"{EXT}#connectome"
+
+
+class SegmentIndex(_AttachmentNode):
+    type: Literal[f"{EXT}#segment_index"] = f"{EXT}#segment_index"
+
+
+class Cumsum(_AttachmentNode):
+    type: Literal[f"{EXT}#cumsum"] = f"{EXT}#cumsum"
+
+
+# WEBKNOSSOS attachment key -> (node type, whether the key holds a list)
+ATTACHMENTS: dict[str, tuple[type[_AttachmentNode], bool]] = {
+    "meshes": (Mesh, True),
+    "agglomerates": (Agglomerate, True),
+    "connectomes": (Connectome, True),
+    "segmentIndex": (SegmentIndex, False),
+    "cumsum": (Cumsum, False),
+}
 
 
 # --- coordinate transformations ------------------------------------------
@@ -163,6 +212,13 @@ ALL_TYPES = (
     ViewConfiguration,
     BoundingBox,
     Segmentation,
+    MaxValue,
+    DerivedFrom,
+    Mesh,
+    Agglomerate,
+    Connectome,
+    SegmentIndex,
+    Cumsum,
     ThinPlateSpline,
     Url,
 )
@@ -173,6 +229,13 @@ _any_ext = TypeAdapter(
         | ViewConfiguration
         | BoundingBox
         | Segmentation
+        | MaxValue
+        | DerivedFrom
+        | Mesh
+        | Agglomerate
+        | Connectome
+        | SegmentIndex
+        | Cumsum
         | ThinPlateSpline
         | Url,
         Field(discriminator="type"),

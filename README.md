@@ -30,7 +30,10 @@ its keys include layer names:
 | `dataset` | trait on the collection | legacy `id`; voxel size if there are no layers |
 | `view_configuration` | trait on the collection or a multiscale | `default_view_configuration` |
 | `bounding_box` | trait on a multiscale | the layer's bounding box as `inclusive_min`/`exclusive_max` over all mag-1 array dimensions, like the array `bounds` of [ZEP 12](https://github.com/zarr-developers/zeps/pull/72); only when it is smaller than the array |
-| `segmentation` | trait on a multiscale | marks a segmentation layer; `largest_segment_id`, `mappings`, `attachments` |
+| `segmentation` | trait on a multiscale | marks a segmentation layer (no fields; until the labels sub-RFC) |
+| `max_value` | trait on a multiscale | `value`: no voxel is larger; WEBKNOSSOS `largestSegmentId` |
+| `mesh`, `agglomerate`, `connectome`, `segment_index`, `cumsum` | nodes in the collection | one per WEBKNOSSOS attachment: `name`, `data_format`, and `data`, a locator to the file |
+| `derived_from` | trait on an attachment node | `source`: a locator to the layer the attachment belongs to |
 | `thin_plate_spline` | coordinate transformation | WEBKNOSSOS thin plate spline, in physical units |
 | `url` | locator step | absolute mag paths (`s3://…`, `https://…`), followed by a core `zarr` step |
 
@@ -43,4 +46,5 @@ form of the input (see `normalize_wk`): legacy `scale` arrays, default mag paths
 
 `elementClass`, `numChannels` and `additionalAxes` always come from the mag-1 array's `zarr.json`, so
 every layer needs a readable mag 1 (local, or over `http(s)://`). A layer whose values differ from the
-array, or that uses `channelIndex`, is rejected. `uint24` is read as three `uint8` channels.
+array, or that uses `channelIndex`, is rejected. `uint24` is read as three `uint8` channels. Segmentation `mappings` are dropped with a
+warning.
