@@ -1,0 +1,79 @@
+{
+  "chunk_grid": {
+    "configuration": {
+      "chunk_shape": [
+        1,
+        1024,
+        1024,
+        1024
+      ]
+    },
+    "name": "regular"
+  },
+  "chunk_key_encoding": {
+    "name": "default"
+  },
+  "codecs": [
+    {
+      "configuration": {
+        "chunk_shape": [
+          1,
+          32,
+          32,
+          32
+        ],
+        "codecs": [
+          {
+            "configuration": {
+              "order": [
+                3,
+                2,
+                1,
+                0
+              ]
+            },
+            "name": "transpose"
+          },
+          {
+            "name": "bytes"
+          },
+          {
+            "configuration": {
+              "checksum": true,
+              "level": 5
+            },
+            "name": "zstd"
+          }
+        ],
+        "index_codecs": [
+          {
+            "configuration": {
+              "endian": "little"
+            },
+            "name": "bytes"
+          },
+          {
+            "name": "crc32c"
+          }
+        ]
+      },
+      "name": "sharding_indexed"
+    }
+  ],
+  "data_type": "uint8",
+  "dimension_names": [
+    "c",
+    "x",
+    "y",
+    "z"
+  ],
+  "fill_value": 0,
+  "node_type": "array",
+  "shape": [
+    1,
+    3072,
+    5120,
+    4096
+  ],
+  "zarr_format": 3
+}

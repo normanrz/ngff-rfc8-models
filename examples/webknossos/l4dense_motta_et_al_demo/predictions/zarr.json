@@ -1,0 +1,313 @@
+{
+  "zarr_format": 3,
+  "node_type": "group",
+  "attributes": {
+    "ome": {
+      "version": "0.9dev42",
+      "content": {
+        "type": "multiscale",
+        "id": "predictions",
+        "name": "predictions",
+        "data": [
+          {
+            "name": "1",
+            "ref": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./1"
+                }
+              ]
+            },
+            "downsampling_transformations": [
+              {
+                "type": "scale",
+                "scale": [
+                  1.0,
+                  1.0,
+                  1.0,
+                  1.0
+                ]
+              }
+            ]
+          },
+          {
+            "name": "2-2-1",
+            "ref": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./2-2-1"
+                }
+              ]
+            },
+            "downsampling_transformations": [
+              {
+                "type": "scale",
+                "scale": [
+                  1.0,
+                  2.0,
+                  2.0,
+                  1.0
+                ]
+              }
+            ]
+          },
+          {
+            "name": "4-4-2",
+            "ref": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./4-4-2"
+                }
+              ]
+            },
+            "downsampling_transformations": [
+              {
+                "type": "scale",
+                "scale": [
+                  1.0,
+                  4.0,
+                  4.0,
+                  2.0
+                ]
+              }
+            ]
+          },
+          {
+            "name": "8-8-4",
+            "ref": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./8-8-4"
+                }
+              ]
+            },
+            "downsampling_transformations": [
+              {
+                "type": "scale",
+                "scale": [
+                  1.0,
+                  8.0,
+                  8.0,
+                  4.0
+                ]
+              }
+            ]
+          },
+          {
+            "name": "16-16-8",
+            "ref": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./16-16-8"
+                }
+              ]
+            },
+            "downsampling_transformations": [
+              {
+                "type": "scale",
+                "scale": [
+                  1.0,
+                  16.0,
+                  16.0,
+                  8.0
+                ]
+              }
+            ]
+          },
+          {
+            "name": "32-32-16",
+            "ref": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./32-32-16"
+                }
+              ]
+            },
+            "downsampling_transformations": [
+              {
+                "type": "scale",
+                "scale": [
+                  1.0,
+                  32.0,
+                  32.0,
+                  16.0
+                ]
+              }
+            ]
+          },
+          {
+            "name": "64-64-32",
+            "ref": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./64-64-32"
+                }
+              ]
+            },
+            "downsampling_transformations": [
+              {
+                "type": "scale",
+                "scale": [
+                  1.0,
+                  64.0,
+                  64.0,
+                  32.0
+                ]
+              }
+            ]
+          },
+          {
+            "name": "128-128-64",
+            "ref": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./128-128-64"
+                }
+              ]
+            },
+            "downsampling_transformations": [
+              {
+                "type": "scale",
+                "scale": [
+                  1.0,
+                  128.0,
+                  128.0,
+                  64.0
+                ]
+              }
+            ]
+          },
+          {
+            "name": "256-256-128",
+            "ref": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./256-256-128"
+                }
+              ]
+            },
+            "downsampling_transformations": [
+              {
+                "type": "scale",
+                "scale": [
+                  1.0,
+                  256.0,
+                  256.0,
+                  128.0
+                ]
+              }
+            ]
+          },
+          {
+            "name": "512-512-256",
+            "ref": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./512-512-256"
+                }
+              ]
+            },
+            "downsampling_transformations": [
+              {
+                "type": "scale",
+                "scale": [
+                  1.0,
+                  512.0,
+                  512.0,
+                  256.0
+                ]
+              }
+            ]
+          },
+          {
+            "name": "1024-1024-512",
+            "ref": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./1024-1024-512"
+                }
+              ]
+            },
+            "downsampling_transformations": [
+              {
+                "type": "scale",
+                "scale": [
+                  1.0,
+                  1024.0,
+                  1024.0,
+                  512.0
+                ]
+              }
+            ]
+          }
+        ],
+        "coordinate_systems": [
+          {
+            "type": "coordinate_system",
+            "id": "predictions.physical",
+            "name": "physical",
+            "axes": [
+              {
+                "name": "c",
+                "type": "channel"
+              },
+              {
+                "name": "x",
+                "unit": "nanometer",
+                "type": "space"
+              },
+              {
+                "name": "y",
+                "unit": "nanometer",
+                "type": "space"
+              },
+              {
+                "name": "z",
+                "unit": "nanometer",
+                "type": "space"
+              }
+            ]
+          }
+        ],
+        "coordinate_transformations": [
+          {
+            "input": {
+              "steps": [
+                {
+                  "type": "id",
+                  "id": "predictions"
+                }
+              ]
+            },
+            "output": {
+              "steps": [
+                {
+                  "type": "id",
+                  "id": "predictions.physical"
+                }
+              ]
+            },
+            "type": "scale",
+            "scale": [
+              1.0,
+              11.239999771118164,
+              11.239999771118164,
+              28.0
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,660 @@
+{
+    "id": {
+        "name": "l4dense_motta_et_al_demo",
+        "team": ""
+    },
+    "scale": {
+        "factor": [
+            11.239999771118164,
+            11.239999771118164,
+            28.0
+        ],
+        "unit": "nanometer"
+    },
+    "dataLayers": [
+        {
+            "name": "color",
+            "category": "color",
+            "boundingBox": {
+                "topLeft": [
+                    128,
+                    128,
+                    128
+                ],
+                "width": 5445,
+                "height": 8380,
+                "depth": 3285
+            },
+            "dataFormat": "zarr3",
+            "mags": [
+                {
+                    "mag": [
+                        1,
+                        1,
+                        1
+                    ],
+                    "path": "./color/1",
+                    "axisOrder": {
+                        "c": 0,
+                        "x": 1,
+                        "y": 2,
+                        "z": 3
+                    }
+                },
+                {
+                    "mag": [
+                        2,
+                        2,
+                        1
+                    ],
+                    "path": "./color/2-2-1",
+                    "axisOrder": {
+                        "c": 0,
+                        "x": 1,
+                        "y": 2,
+                        "z": 3
+                    }
+                },
+                {
+                    "mag": [
+                        4,
+                        4,
+                        2
+                    ],
+                    "path": "./color/4-4-2",
+                    "axisOrder": {
+                        "c": 0,
+                        "x": 1,
+                        "y": 2,
+                        "z": 3
+                    }
+                },
+                {
+                    "mag": [
+                        8,
+                        8,
+                        4
+                    ],
+                    "path": "./color/8-8-4",
+                    "axisOrder": {
+                        "c": 0,
+                        "x": 1,
+                        "y": 2,
+                        "z": 3
+                    }
+                },
+                {
+                    "mag": [
+                        16,
+                        16,
+                        8
+                    ],
+                    "path": "./color/16-16-8",
+                    "axisOrder": {
+                        "c": 0,
+                        "x": 1,
+                        "y": 2,
+                        "z": 3
+                    }
+                },
+                {
+                    "mag": [
+                        32,
+                        32,
+                        16
+                    ],
+                    "path": "./color/32-32-16",
+                    "axisOrder": {
+                        "c": 0,
+                        "x": 1,
+                        "y": 2,
+                        "z": 3
+                    }
+                },
+                {
+                    "mag": [
+                        64,
+                        64,
+                        32
+                    ],
+                    "path": "./color/64-64-32",
+                    "axisOrder": {
+                        "c": 0,
+                        "x": 1,
+                        "y": 2,
+                        "z": 3
+                    }
+                },
+                {
+                    "mag": [
+                        128,
+                        128,
+                        64
+                    ],
+                    "path": "./color/128-128-64",
+                    "axisOrder": {
+                        "c": 0,
+                        "x": 1,
+                        "y": 2,
+                        "z": 3
+                    }
+                },
+                {
+                    "mag": [
+                        256,
+                        256,
+                        128
+                    ],
+                    "path": "./color/256-256-128",
+                    "axisOrder": {
+                        "c": 0,
+                        "x": 1,
+                        "y": 2,
+                        "z": 3
+                    }
+                },
+                {
+                    "mag": [
+                        512,
+                        512,
+                        256
+                    ],
+                    "path": "./color/512-512-256",
+                    "axisOrder": {
+                        "c": 0,
+                        "x": 1,
+                        "y": 2,
+                        "z": 3
+                    }
+                },
+                {
+                    "mag": [
+                        1024,
+                        1024,
+                        512
+                    ],
+                    "path": "./color/1024-1024-512",
+                    "axisOrder": {
+                        "c": 0,
+                        "x": 1,
+                        "y": 2,
+                        "z": 3
+                    }
+                }
+            ],
+            "numChannels": 1,
+            "elementClass": "uint8"
+        },
+        {
+            "name": "predictions",
+            "category": "color",
+            "boundingBox": {
+                "topLeft": [
+                    0,
+                    0,
+                    0
+                ],
+                "width": 5632,
+                "height": 8704,
+                "depth": 3584
+            },
+            "dataFormat": "zarr3",
+            "mags": [
+                {
+                    "mag": [
+                        1,
+                        1,
+                        1
+                    ],
+                    "path": "./predictions/1",
+                    "axisOrder": {
+                        "c": 0,
+                        "x": 1,
+                        "y": 2,
+                        "z": 3
+                    }
+                },
+                {
+                    "mag": [
+                        2,
+                        2,
+                        1
+                    ],
+                    "path": "./predictions/2-2-1",
+                    "axisOrder": {
+                        "c": 0,
+                        "x": 1,
+                        "y": 2,
+                        "z": 3
+                    }
+                },
+                {
+                    "mag": [
+                        4,
+                        4,
+                        2
+                    ],
+                    "path": "./predictions/4-4-2",
+                    "axisOrder": {
+                        "c": 0,
+                        "x": 1,
+                        "y": 2,
+                        "z": 3
+                    }
+                },
+                {
+                    "mag": [
+                        8,
+                        8,
+                        4
+                    ],
+                    "path": "./predictions/8-8-4",
+                    "axisOrder": {
+                        "c": 0,
+                        "x": 1,
+                        "y": 2,
+                        "z": 3
+                    }
+                },
+                {
+                    "mag": [
+                        16,
+                        16,
+                        8
+                    ],
+                    "path": "./predictions/16-16-8",
+                    "axisOrder": {
+                        "c": 0,
+                        "x": 1,
+                        "y": 2,
+                        "z": 3
+                    }
+                },
+                {
+                    "mag": [
+                        32,
+                        32,
+                        16
+                    ],
+                    "path": "./predictions/32-32-16",
+                    "axisOrder": {
+                        "c": 0,
+                        "x": 1,
+                        "y": 2,
+                        "z": 3
+                    }
+                },
+                {
+                    "mag": [
+                        64,
+                        64,
+                        32
+                    ],
+                    "path": "./predictions/64-64-32",
+                    "axisOrder": {
+                        "c": 0,
+                        "x": 1,
+                        "y": 2,
+                        "z": 3
+                    }
+                },
+                {
+                    "mag": [
+                        128,
+                        128,
+                        64
+                    ],
+                    "path": "./predictions/128-128-64",
+                    "axisOrder": {
+                        "c": 0,
+                        "x": 1,
+                        "y": 2,
+                        "z": 3
+                    }
+                },
+                {
+                    "mag": [
+                        256,
+                        256,
+                        128
+                    ],
+                    "path": "./predictions/256-256-128",
+                    "axisOrder": {
+                        "c": 0,
+                        "x": 1,
+                        "y": 2,
+                        "z": 3
+                    }
+                },
+                {
+                    "mag": [
+                        512,
+                        512,
+                        256
+                    ],
+                    "path": "./predictions/512-512-256",
+                    "axisOrder": {
+                        "c": 0,
+                        "x": 1,
+                        "y": 2,
+                        "z": 3
+                    }
+                },
+                {
+                    "mag": [
+                        1024,
+                        1024,
+                        512
+                    ],
+                    "path": "./predictions/1024-1024-512",
+                    "axisOrder": {
+                        "c": 0,
+                        "x": 1,
+                        "y": 2,
+                        "z": 3
+                    }
+                }
+            ],
+            "numChannels": 3,
+            "elementClass": "uint24"
+        },
+        {
+            "name": "segmentation",
+            "category": "segmentation",
+            "boundingBox": {
+                "topLeft": [
+                    128,
+                    128,
+                    128
+                ],
+                "width": 5445,
+                "height": 8380,
+                "depth": 3285
+            },
+            "dataFormat": "zarr3",
+            "mags": [
+                {
+                    "mag": [
+                        1,
+                        1,
+                        1
+                    ],
+                    "path": "./segmentation/1",
+                    "axisOrder": {
+                        "c": 0,
+                        "x": 1,
+                        "y": 2,
+                        "z": 3
+                    }
+                },
+                {
+                    "mag": [
+                        2,
+                        2,
+                        1
+                    ],
+                    "path": "./segmentation/2-2-1",
+                    "axisOrder": {
+                        "c": 0,
+                        "x": 1,
+                        "y": 2,
+                        "z": 3
+                    }
+                },
+                {
+                    "mag": [
+                        4,
+                        4,
+                        2
+                    ],
+                    "path": "./segmentation/4-4-2",
+                    "axisOrder": {
+                        "c": 0,
+                        "x": 1,
+                        "y": 2,
+                        "z": 3
+                    }
+                },
+                {
+                    "mag": [
+                        8,
+                        8,
+                        4
+                    ],
+                    "path": "./segmentation/8-8-4",
+                    "axisOrder": {
+                        "c": 0,
+                        "x": 1,
+                        "y": 2,
+                        "z": 3
+                    }
+                },
+                {
+                    "mag": [
+                        16,
+                        16,
+                        8
+                    ],
+                    "path": "./segmentation/16-16-8",
+                    "axisOrder": {
+                        "c": 0,
+                        "x": 1,
+                        "y": 2,
+                        "z": 3
+                    }
+                },
+                {
+                    "mag": [
+                        32,
+                        32,
+                        16
+                    ],
+                    "path": "./segmentation/32-32-16",
+                    "axisOrder": {
+                        "c": 0,
+                        "x": 1,
+                        "y": 2,
+                        "z": 3
+                    }
+                },
+                {
+                    "mag": [
+                        64,
+                        64,
+                        32
+                    ],
+                    "path": "./segmentation/64-64-32",
+                    "axisOrder": {
+                        "c": 0,
+                        "x": 1,
+                        "y": 2,
+                        "z": 3
+                    }
+                },
+                {
+                    "mag": [
+                        128,
+                        128,
+                        64
+                    ],
+                    "path": "./segmentation/128-128-64",
+                    "axisOrder": {
+                        "c": 0,
+                        "x": 1,
+                        "y": 2,
+                        "z": 3
+                    }
+                },
+                {
+                    "mag": [
+                        256,
+                        256,
+                        128
+                    ],
+                    "path": "./segmentation/256-256-128",
+                    "axisOrder": {
+                        "c": 0,
+                        "x": 1,
+                        "y": 2,
+                        "z": 3
+                    }
+                },
+                {
+                    "mag": [
+                        512,
+                        512,
+                        256
+                    ],
+                    "path": "./segmentation/512-512-256",
+                    "axisOrder": {
+                        "c": 0,
+                        "x": 1,
+                        "y": 2,
+                        "z": 3
+                    }
+                },
+                {
+                    "mag": [
+                        1024,
+                        1024,
+                        512
+                    ],
+                    "path": "./segmentation/1024-1024-512",
+                    "axisOrder": {
+                        "c": 0,
+                        "x": 1,
+                        "y": 2,
+                        "z": 3
+                    }
+                }
+            ],
+            "largestSegmentId": 2504697,
+            "attachments": {
+                "meshes": [
+                    {
+                        "name": "meshfile_4-4-2",
+                        "path": "./segmentation/meshes/meshfile_4-4-2",
+                        "dataFormat": "zarr3"
+                    }
+                ],
+                "agglomerates": [
+                    {
+                        "name": "agglomerate_view_20",
+                        "path": "./segmentation/agglomerates/agglomerate_view_20",
+                        "dataFormat": "zarr3"
+                    },
+                    {
+                        "name": "agglomerate_view_80",
+                        "path": "./segmentation/agglomerates/agglomerate_view_80",
+                        "dataFormat": "zarr3"
+                    },
+                    {
+                        "name": "agglomerate_view_90",
+                        "path": "./segmentation/agglomerates/agglomerate_view_90",
+                        "dataFormat": "zarr3"
+                    },
+                    {
+                        "name": "agglomerate_view_95",
+                        "path": "./segmentation/agglomerates/agglomerate_view_95",
+                        "dataFormat": "zarr3"
+                    },
+                    {
+                        "name": "agglomerate_view_100",
+                        "path": "./segmentation/agglomerates/agglomerate_view_100",
+                        "dataFormat": "zarr3"
+                    },
+                    {
+                        "name": "agglomerate_view_55",
+                        "path": "./segmentation/agglomerates/agglomerate_view_55",
+                        "dataFormat": "zarr3"
+                    },
+                    {
+                        "name": "agglomerate_view_70",
+                        "path": "./segmentation/agglomerates/agglomerate_view_70",
+                        "dataFormat": "zarr3"
+                    },
+                    {
+                        "name": "agglomerate_view_5",
+                        "path": "./segmentation/agglomerates/agglomerate_view_5",
+                        "dataFormat": "zarr3"
+                    },
+                    {
+                        "name": "agglomerate_view_15",
+                        "path": "./segmentation/agglomerates/agglomerate_view_15",
+                        "dataFormat": "zarr3"
+                    },
+                    {
+                        "name": "agglomerate_view_60",
+                        "path": "./segmentation/agglomerates/agglomerate_view_60",
+                        "dataFormat": "zarr3"
+                    },
+                    {
+                        "name": "agglomerate_view_85",
+                        "path": "./segmentation/agglomerates/agglomerate_view_85",
+                        "dataFormat": "zarr3"
+                    },
+                    {
+                        "name": "agglomerate_view_25",
+                        "path": "./segmentation/agglomerates/agglomerate_view_25",
+                        "dataFormat": "zarr3"
+                    },
+                    {
+                        "name": "agglomerate_view_40",
+                        "path": "./segmentation/agglomerates/agglomerate_view_40",
+                        "dataFormat": "zarr3"
+                    },
+                    {
+                        "name": "agglomerate_view_35",
+                        "path": "./segmentation/agglomerates/agglomerate_view_35",
+                        "dataFormat": "zarr3"
+                    },
+                    {
+                        "name": "agglomerate_view_10",
+                        "path": "./segmentation/agglomerates/agglomerate_view_10",
+                        "dataFormat": "zarr3"
+                    },
+                    {
+                        "name": "agglomerate_view_45",
+                        "path": "./segmentation/agglomerates/agglomerate_view_45",
+                        "dataFormat": "zarr3"
+                    },
+                    {
+                        "name": "agglomerate_view_75",
+                        "path": "./segmentation/agglomerates/agglomerate_view_75",
+                        "dataFormat": "zarr3"
+                    },
+                    {
+                        "name": "agglomerate_view_65",
+                        "path": "./segmentation/agglomerates/agglomerate_view_65",
+                        "dataFormat": "zarr3"
+                    },
+                    {
+                        "name": "agglomerate_view_30",
+                        "path": "./segmentation/agglomerates/agglomerate_view_30",
+                        "dataFormat": "zarr3"
+                    },
+                    {
+                        "name": "agglomerate_view_50",
+                        "path": "./segmentation/agglomerates/agglomerate_view_50",
+                        "dataFormat": "zarr3"
+                    }
+                ],
+                "segmentIndex": {
+                    "name": "segmentIndex",
+                    "path": "./segmentation/segmentIndex/segmentIndex",
+                    "dataFormat": "zarr3"
+                },
+                "connectomes": [
+                    {
+                        "name": "paper_l4_full_connectome",
+                        "path": "./segmentation/connectomes/paper_l4_full_connectome",
+                        "dataFormat": "zarr3"
+                    }
+                ]
+            },
+            "numChannels": 1,
+            "elementClass": "uint32"
+        }
+    ],
+    "version": 1
+}
