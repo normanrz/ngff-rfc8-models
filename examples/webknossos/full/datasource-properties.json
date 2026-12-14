@@ -1,0 +1,303 @@
+{
+  "version": 1,
+  "id": {
+    "name": "full",
+    "team": "scm"
+  },
+  "scale": {
+    "factor": [
+      11.24,
+      11.24,
+      28.0
+    ],
+    "unit": "nanometer"
+  },
+  "defaultViewConfiguration": {
+    "position": [
+      128,
+      128,
+      128
+    ],
+    "zoom": 1.5,
+    "layers": {
+      "color": {
+        "isInverted": false,
+        "intensityRange": [
+          0,
+          200
+        ]
+      }
+    }
+  },
+  "dataLayers": [
+    {
+      "name": "color",
+      "category": "color",
+      "dataFormat": "zarr3",
+      "boundingBox": {
+        "topLeft": [
+          0,
+          0,
+          0
+        ],
+        "width": 1024,
+        "height": 1024,
+        "depth": 512
+      },
+      "elementClass": "uint8",
+      "numChannels": 3,
+      "mags": [
+        {
+          "mag": [
+            1,
+            1,
+            1
+          ],
+          "path": "./color/1"
+        },
+        {
+          "mag": [
+            2,
+            2,
+            1
+          ],
+          "path": "./color/2-2-1"
+        }
+      ],
+      "defaultViewConfiguration": {
+        "color": [
+          255,
+          0,
+          0
+        ],
+        "alpha": 80
+      }
+    },
+    {
+      "name": "segmentation",
+      "category": "segmentation",
+      "dataFormat": "zarr3",
+      "boundingBox": {
+        "topLeft": [
+          10,
+          20,
+          30
+        ],
+        "width": 1000,
+        "height": 1000,
+        "depth": 480
+      },
+      "elementClass": "uint64",
+      "numChannels": 1,
+      "largestSegmentId": {
+        "customJsonEncoding": "bigint",
+        "value": "18446744073709551615"
+      },
+      "attachments": {
+        "meshes": [
+          {
+            "name": "m",
+            "path": "./segmentation/meshes/m.hdf5",
+            "dataFormat": "hdf5"
+          }
+        ],
+        "segmentIndex": {
+          "name": "si",
+          "path": "./segmentation/si",
+          "dataFormat": "zarr3"
+        },
+        "agglomerates": [
+          {
+            "name": "agglomerate_view_70",
+            "path": "./segmentation/agglomerates/agglomerate_view_70.hdf5",
+            "dataFormat": "hdf5"
+          }
+        ]
+      },
+      "mags": [
+        {
+          "mag": [
+            1,
+            1,
+            1
+          ],
+          "path": "./segmentation/1"
+        }
+      ],
+      "coordinateTransformations": [
+        {
+          "type": "affine",
+          "matrix": [
+            [
+              1,
+              0,
+              0,
+              10
+            ],
+            [
+              0,
+              0.5,
+              0,
+              20
+            ],
+            [
+              0,
+              0,
+              1,
+              30
+            ],
+            [
+              0,
+              0,
+              0,
+              1
+            ]
+          ]
+        },
+        {
+          "type": "thin_plate_spline",
+          "correspondences": {
+            "source": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                2,
+                3
+              ]
+            ],
+            "target": [
+              [
+                1,
+                1,
+                1
+              ],
+              [
+                4,
+                5,
+                6
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4d",
+      "category": "color",
+      "dataFormat": "zarr3",
+      "boundingBox": {
+        "topLeft": [
+          0,
+          0,
+          0
+        ],
+        "width": 439,
+        "height": 167,
+        "depth": 5
+      },
+      "elementClass": "int8",
+      "numChannels": 1,
+      "mags": [
+        {
+          "mag": [
+            1,
+            1,
+            1
+          ],
+          "path": "./4d/1",
+          "axisOrder": {
+            "c": 0,
+            "x": 4,
+            "y": 3,
+            "z": 2
+          }
+        },
+        {
+          "mag": [
+            2,
+            2,
+            2
+          ],
+          "path": "./4d/2",
+          "axisOrder": {
+            "c": 0,
+            "x": 4,
+            "y": 3,
+            "z": 2
+          }
+        }
+      ],
+      "additionalAxes": [
+        {
+          "name": "t",
+          "bounds": [
+            0,
+            7
+          ],
+          "index": 1
+        }
+      ],
+      "coordinateTransformations": [
+        {
+          "type": "affine",
+          "matrix": [
+            [
+              0,
+              -1,
+              0,
+              5
+            ],
+            [
+              1,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              1
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "rgb",
+      "category": "color",
+      "dataFormat": "zarr3",
+      "boundingBox": {
+        "topLeft": [
+          0,
+          0,
+          0
+        ],
+        "width": 64,
+        "height": 64,
+        "depth": 64
+      },
+      "elementClass": "uint24",
+      "mags": [
+        {
+          "mag": [
+            1,
+            1,
+            1
+          ],
+          "path": "./rgb/1"
+        }
+      ]
+    }
+  ]
+}

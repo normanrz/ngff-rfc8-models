@@ -9,6 +9,10 @@ dependencies = ["pydantic>=2.14.3"]
 
 [project.scripts]
 rfc8-model = "rfc8_model:main"
+wk-roundtrip = "rfc8_model.wk_roundtrip:main"
+
+[dependency-groups]
+dev = ["pytest>=8"]
 
 [build-system]
 requires = ["uv_build>=0.12.22,<0.13.0"]

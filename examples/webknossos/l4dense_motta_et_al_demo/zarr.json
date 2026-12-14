@@ -1,0 +1,798 @@
+{
+  "zarr_format": 3,
+  "node_type": "group",
+  "attributes": {
+    "ome": {
+      "version": "0.9dev42",
+      "extension_manifest": [
+        {
+          "id": "https://omezarr.webknossos.org/v1",
+          "version": "1.0",
+          "name": "WEBKNOSSOS",
+          "description": "WEBKNOSSOS dataset properties that core RFC-8 cannot express.",
+          "homepage": "https://docs.webknossos.org/webknossos-py/spec/datasource_properties.html",
+          "schemas": [
+            {
+              "type": "jsonschema",
+              "url": "https://omezarr.webknossos.org/v1/schema.json"
+            }
+          ]
+        }
+      ],
+      "content": {
+        "type": "collection",
+        "id": "dataset",
+        "name": "l4dense_motta_et_al_demo",
+        "nodes": [
+          {
+            "id": "color",
+            "name": "color",
+            "ref": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./color"
+                }
+              ]
+            },
+            "type": "multiscale"
+          },
+          {
+            "id": "predictions",
+            "name": "predictions",
+            "ref": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./predictions"
+                }
+              ]
+            },
+            "type": "multiscale"
+          },
+          {
+            "id": "segmentation",
+            "name": "segmentation",
+            "ref": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./segmentation"
+                }
+              ]
+            },
+            "type": "multiscale"
+          },
+          {
+            "type": "https://omezarr.webknossos.org/v1#mesh",
+            "id": "segmentation.meshes.meshfile_4-4-2",
+            "name": "meshfile_4-4-2",
+            "traits": [
+              {
+                "type": "https://omezarr.webknossos.org/v1#derived_from",
+                "source": {
+                  "steps": [
+                    {
+                      "type": "id",
+                      "id": "segmentation"
+                    }
+                  ]
+                }
+              }
+            ],
+            "data_format": "zarr3",
+            "data": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./segmentation/meshes/meshfile_4-4-2"
+                }
+              ]
+            }
+          },
+          {
+            "type": "https://omezarr.webknossos.org/v1#agglomerate",
+            "id": "segmentation.agglomerates.agglomerate_view_20",
+            "name": "agglomerate_view_20",
+            "traits": [
+              {
+                "type": "https://omezarr.webknossos.org/v1#derived_from",
+                "source": {
+                  "steps": [
+                    {
+                      "type": "id",
+                      "id": "segmentation"
+                    }
+                  ]
+                }
+              }
+            ],
+            "data_format": "zarr3",
+            "data": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./segmentation/agglomerates/agglomerate_view_20"
+                }
+              ]
+            }
+          },
+          {
+            "type": "https://omezarr.webknossos.org/v1#agglomerate",
+            "id": "segmentation.agglomerates.agglomerate_view_80",
+            "name": "agglomerate_view_80",
+            "traits": [
+              {
+                "type": "https://omezarr.webknossos.org/v1#derived_from",
+                "source": {
+                  "steps": [
+                    {
+                      "type": "id",
+                      "id": "segmentation"
+                    }
+                  ]
+                }
+              }
+            ],
+            "data_format": "zarr3",
+            "data": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./segmentation/agglomerates/agglomerate_view_80"
+                }
+              ]
+            }
+          },
+          {
+            "type": "https://omezarr.webknossos.org/v1#agglomerate",
+            "id": "segmentation.agglomerates.agglomerate_view_90",
+            "name": "agglomerate_view_90",
+            "traits": [
+              {
+                "type": "https://omezarr.webknossos.org/v1#derived_from",
+                "source": {
+                  "steps": [
+                    {
+                      "type": "id",
+                      "id": "segmentation"
+                    }
+                  ]
+                }
+              }
+            ],
+            "data_format": "zarr3",
+            "data": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./segmentation/agglomerates/agglomerate_view_90"
+                }
+              ]
+            }
+          },
+          {
+            "type": "https://omezarr.webknossos.org/v1#agglomerate",
+            "id": "segmentation.agglomerates.agglomerate_view_95",
+            "name": "agglomerate_view_95",
+            "traits": [
+              {
+                "type": "https://omezarr.webknossos.org/v1#derived_from",
+                "source": {
+                  "steps": [
+                    {
+                      "type": "id",
+                      "id": "segmentation"
+                    }
+                  ]
+                }
+              }
+            ],
+            "data_format": "zarr3",
+            "data": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./segmentation/agglomerates/agglomerate_view_95"
+                }
+              ]
+            }
+          },
+          {
+            "type": "https://omezarr.webknossos.org/v1#agglomerate",
+            "id": "segmentation.agglomerates.agglomerate_view_100",
+            "name": "agglomerate_view_100",
+            "traits": [
+              {
+                "type": "https://omezarr.webknossos.org/v1#derived_from",
+                "source": {
+                  "steps": [
+                    {
+                      "type": "id",
+                      "id": "segmentation"
+                    }
+                  ]
+                }
+              }
+            ],
+            "data_format": "zarr3",
+            "data": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./segmentation/agglomerates/agglomerate_view_100"
+                }
+              ]
+            }
+          },
+          {
+            "type": "https://omezarr.webknossos.org/v1#agglomerate",
+            "id": "segmentation.agglomerates.agglomerate_view_55",
+            "name": "agglomerate_view_55",
+            "traits": [
+              {
+                "type": "https://omezarr.webknossos.org/v1#derived_from",
+                "source": {
+                  "steps": [
+                    {
+                      "type": "id",
+                      "id": "segmentation"
+                    }
+                  ]
+                }
+              }
+            ],
+            "data_format": "zarr3",
+            "data": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./segmentation/agglomerates/agglomerate_view_55"
+                }
+              ]
+            }
+          },
+          {
+            "type": "https://omezarr.webknossos.org/v1#agglomerate",
+            "id": "segmentation.agglomerates.agglomerate_view_70",
+            "name": "agglomerate_view_70",
+            "traits": [
+              {
+                "type": "https://omezarr.webknossos.org/v1#derived_from",
+                "source": {
+                  "steps": [
+                    {
+                      "type": "id",
+                      "id": "segmentation"
+                    }
+                  ]
+                }
+              }
+            ],
+            "data_format": "zarr3",
+            "data": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./segmentation/agglomerates/agglomerate_view_70"
+                }
+              ]
+            }
+          },
+          {
+            "type": "https://omezarr.webknossos.org/v1#agglomerate",
+            "id": "segmentation.agglomerates.agglomerate_view_5",
+            "name": "agglomerate_view_5",
+            "traits": [
+              {
+                "type": "https://omezarr.webknossos.org/v1#derived_from",
+                "source": {
+                  "steps": [
+                    {
+                      "type": "id",
+                      "id": "segmentation"
+                    }
+                  ]
+                }
+              }
+            ],
+            "data_format": "zarr3",
+            "data": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./segmentation/agglomerates/agglomerate_view_5"
+                }
+              ]
+            }
+          },
+          {
+            "type": "https://omezarr.webknossos.org/v1#agglomerate",
+            "id": "segmentation.agglomerates.agglomerate_view_15",
+            "name": "agglomerate_view_15",
+            "traits": [
+              {
+                "type": "https://omezarr.webknossos.org/v1#derived_from",
+                "source": {
+                  "steps": [
+                    {
+                      "type": "id",
+                      "id": "segmentation"
+                    }
+                  ]
+                }
+              }
+            ],
+            "data_format": "zarr3",
+            "data": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./segmentation/agglomerates/agglomerate_view_15"
+                }
+              ]
+            }
+          },
+          {
+            "type": "https://omezarr.webknossos.org/v1#agglomerate",
+            "id": "segmentation.agglomerates.agglomerate_view_60",
+            "name": "agglomerate_view_60",
+            "traits": [
+              {
+                "type": "https://omezarr.webknossos.org/v1#derived_from",
+                "source": {
+                  "steps": [
+                    {
+                      "type": "id",
+                      "id": "segmentation"
+                    }
+                  ]
+                }
+              }
+            ],
+            "data_format": "zarr3",
+            "data": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./segmentation/agglomerates/agglomerate_view_60"
+                }
+              ]
+            }
+          },
+          {
+            "type": "https://omezarr.webknossos.org/v1#agglomerate",
+            "id": "segmentation.agglomerates.agglomerate_view_85",
+            "name": "agglomerate_view_85",
+            "traits": [
+              {
+                "type": "https://omezarr.webknossos.org/v1#derived_from",
+                "source": {
+                  "steps": [
+                    {
+                      "type": "id",
+                      "id": "segmentation"
+                    }
+                  ]
+                }
+              }
+            ],
+            "data_format": "zarr3",
+            "data": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./segmentation/agglomerates/agglomerate_view_85"
+                }
+              ]
+            }
+          },
+          {
+            "type": "https://omezarr.webknossos.org/v1#agglomerate",
+            "id": "segmentation.agglomerates.agglomerate_view_25",
+            "name": "agglomerate_view_25",
+            "traits": [
+              {
+                "type": "https://omezarr.webknossos.org/v1#derived_from",
+                "source": {
+                  "steps": [
+                    {
+                      "type": "id",
+                      "id": "segmentation"
+                    }
+                  ]
+                }
+              }
+            ],
+            "data_format": "zarr3",
+            "data": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./segmentation/agglomerates/agglomerate_view_25"
+                }
+              ]
+            }
+          },
+          {
+            "type": "https://omezarr.webknossos.org/v1#agglomerate",
+            "id": "segmentation.agglomerates.agglomerate_view_40",
+            "name": "agglomerate_view_40",
+            "traits": [
+              {
+                "type": "https://omezarr.webknossos.org/v1#derived_from",
+                "source": {
+                  "steps": [
+                    {
+                      "type": "id",
+                      "id": "segmentation"
+                    }
+                  ]
+                }
+              }
+            ],
+            "data_format": "zarr3",
+            "data": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./segmentation/agglomerates/agglomerate_view_40"
+                }
+              ]
+            }
+          },
+          {
+            "type": "https://omezarr.webknossos.org/v1#agglomerate",
+            "id": "segmentation.agglomerates.agglomerate_view_35",
+            "name": "agglomerate_view_35",
+            "traits": [
+              {
+                "type": "https://omezarr.webknossos.org/v1#derived_from",
+                "source": {
+                  "steps": [
+                    {
+                      "type": "id",
+                      "id": "segmentation"
+                    }
+                  ]
+                }
+              }
+            ],
+            "data_format": "zarr3",
+            "data": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./segmentation/agglomerates/agglomerate_view_35"
+                }
+              ]
+            }
+          },
+          {
+            "type": "https://omezarr.webknossos.org/v1#agglomerate",
+            "id": "segmentation.agglomerates.agglomerate_view_10",
+            "name": "agglomerate_view_10",
+            "traits": [
+              {
+                "type": "https://omezarr.webknossos.org/v1#derived_from",
+                "source": {
+                  "steps": [
+                    {
+                      "type": "id",
+                      "id": "segmentation"
+                    }
+                  ]
+                }
+              }
+            ],
+            "data_format": "zarr3",
+            "data": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./segmentation/agglomerates/agglomerate_view_10"
+                }
+              ]
+            }
+          },
+          {
+            "type": "https://omezarr.webknossos.org/v1#agglomerate",
+            "id": "segmentation.agglomerates.agglomerate_view_45",
+            "name": "agglomerate_view_45",
+            "traits": [
+              {
+                "type": "https://omezarr.webknossos.org/v1#derived_from",
+                "source": {
+                  "steps": [
+                    {
+                      "type": "id",
+                      "id": "segmentation"
+                    }
+                  ]
+                }
+              }
+            ],
+            "data_format": "zarr3",
+            "data": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./segmentation/agglomerates/agglomerate_view_45"
+                }
+              ]
+            }
+          },
+          {
+            "type": "https://omezarr.webknossos.org/v1#agglomerate",
+            "id": "segmentation.agglomerates.agglomerate_view_75",
+            "name": "agglomerate_view_75",
+            "traits": [
+              {
+                "type": "https://omezarr.webknossos.org/v1#derived_from",
+                "source": {
+                  "steps": [
+                    {
+                      "type": "id",
+                      "id": "segmentation"
+                    }
+                  ]
+                }
+              }
+            ],
+            "data_format": "zarr3",
+            "data": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./segmentation/agglomerates/agglomerate_view_75"
+                }
+              ]
+            }
+          },
+          {
+            "type": "https://omezarr.webknossos.org/v1#agglomerate",
+            "id": "segmentation.agglomerates.agglomerate_view_65",
+            "name": "agglomerate_view_65",
+            "traits": [
+              {
+                "type": "https://omezarr.webknossos.org/v1#derived_from",
+                "source": {
+                  "steps": [
+                    {
+                      "type": "id",
+                      "id": "segmentation"
+                    }
+                  ]
+                }
+              }
+            ],
+            "data_format": "zarr3",
+            "data": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./segmentation/agglomerates/agglomerate_view_65"
+                }
+              ]
+            }
+          },
+          {
+            "type": "https://omezarr.webknossos.org/v1#agglomerate",
+            "id": "segmentation.agglomerates.agglomerate_view_30",
+            "name": "agglomerate_view_30",
+            "traits": [
+              {
+                "type": "https://omezarr.webknossos.org/v1#derived_from",
+                "source": {
+                  "steps": [
+                    {
+                      "type": "id",
+                      "id": "segmentation"
+                    }
+                  ]
+                }
+              }
+            ],
+            "data_format": "zarr3",
+            "data": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./segmentation/agglomerates/agglomerate_view_30"
+                }
+              ]
+            }
+          },
+          {
+            "type": "https://omezarr.webknossos.org/v1#agglomerate",
+            "id": "segmentation.agglomerates.agglomerate_view_50",
+            "name": "agglomerate_view_50",
+            "traits": [
+              {
+                "type": "https://omezarr.webknossos.org/v1#derived_from",
+                "source": {
+                  "steps": [
+                    {
+                      "type": "id",
+                      "id": "segmentation"
+                    }
+                  ]
+                }
+              }
+            ],
+            "data_format": "zarr3",
+            "data": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./segmentation/agglomerates/agglomerate_view_50"
+                }
+              ]
+            }
+          },
+          {
+            "type": "https://omezarr.webknossos.org/v1#segment_index",
+            "id": "segmentation.segment_index.segmentIndex",
+            "name": "segmentIndex",
+            "traits": [
+              {
+                "type": "https://omezarr.webknossos.org/v1#derived_from",
+                "source": {
+                  "steps": [
+                    {
+                      "type": "id",
+                      "id": "segmentation"
+                    }
+                  ]
+                }
+              }
+            ],
+            "data_format": "zarr3",
+            "data": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./segmentation/segmentIndex/segmentIndex"
+                }
+              ]
+            }
+          },
+          {
+            "type": "https://omezarr.webknossos.org/v1#connectome",
+            "id": "segmentation.connectomes.paper_l4_full_connectome",
+            "name": "paper_l4_full_connectome",
+            "traits": [
+              {
+                "type": "https://omezarr.webknossos.org/v1#derived_from",
+                "source": {
+                  "steps": [
+                    {
+                      "type": "id",
+                      "id": "segmentation"
+                    }
+                  ]
+                }
+              }
+            ],
+            "data_format": "zarr3",
+            "data": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./segmentation/connectomes/paper_l4_full_connectome"
+                }
+              ]
+            }
+          }
+        ],
+        "traits": [
+          {
+            "type": "scene",
+            "coordinate_systems": [
+              {
+                "type": "coordinate_system",
+                "id": "dataset.physical",
+                "name": "physical",
+                "axes": [
+                  {
+                    "name": "x",
+                    "unit": "nanometer",
+                    "type": "space"
+                  },
+                  {
+                    "name": "y",
+                    "unit": "nanometer",
+                    "type": "space"
+                  },
+                  {
+                    "name": "z",
+                    "unit": "nanometer",
+                    "type": "space"
+                  }
+                ]
+              }
+            ],
+            "coordinate_transformations": [
+              {
+                "input": {
+                  "steps": [
+                    {
+                      "type": "zarr",
+                      "path": "./color"
+                    },
+                    {
+                      "type": "id",
+                      "id": "color.physical"
+                    }
+                  ]
+                },
+                "output": {
+                  "steps": [
+                    {
+                      "type": "id",
+                      "id": "dataset.physical"
+                    }
+                  ]
+                },
+                "type": "identity"
+              },
+              {
+                "input": {
+                  "steps": [
+                    {
+                      "type": "zarr",
+                      "path": "./predictions"
+                    },
+                    {
+                      "type": "id",
+                      "id": "predictions.physical"
+                    }
+                  ]
+                },
+                "output": {
+                  "steps": [
+                    {
+                      "type": "id",
+                      "id": "dataset.physical"
+                    }
+                  ]
+                },
+                "type": "identity"
+              },
+              {
+                "input": {
+                  "steps": [
+                    {
+                      "type": "zarr",
+                      "path": "./segmentation"
+                    },
+                    {
+                      "type": "id",
+                      "id": "segmentation.physical"
+                    }
+                  ]
+                },
+                "output": {
+                  "steps": [
+                    {
+                      "type": "id",
+                      "id": "dataset.physical"
+                    }
+                  ]
+                },
+                "type": "identity"
+              }
+            ]
+          },
+          {
+            "type": "https://omezarr.webknossos.org/v1#dataset",
+            "id": {
+              "name": "l4dense_motta_et_al_demo",
+              "team": ""
+            }
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,388 @@
+{
+  "zarr_format": 3,
+  "node_type": "group",
+  "attributes": {
+    "ome": {
+      "version": "0.9dev42",
+      "extension_manifest": [
+        {
+          "id": "https://omezarr.webknossos.org/v1",
+          "version": "1.0",
+          "name": "WEBKNOSSOS",
+          "description": "WEBKNOSSOS dataset properties that core RFC-8 cannot express.",
+          "homepage": "https://docs.webknossos.org/webknossos-py/spec/datasource_properties.html",
+          "schemas": [
+            {
+              "type": "jsonschema",
+              "url": "https://omezarr.webknossos.org/v1/schema.json"
+            }
+          ]
+        }
+      ],
+      "content": {
+        "type": "collection",
+        "id": "dataset",
+        "name": "full",
+        "nodes": [
+          {
+            "id": "color",
+            "name": "color",
+            "ref": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./color"
+                }
+              ]
+            },
+            "type": "multiscale"
+          },
+          {
+            "id": "segmentation",
+            "name": "segmentation",
+            "ref": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./segmentation"
+                }
+              ]
+            },
+            "type": "multiscale"
+          },
+          {
+            "id": "4d",
+            "name": "4d",
+            "ref": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./4d"
+                }
+              ]
+            },
+            "type": "multiscale"
+          },
+          {
+            "id": "rgb",
+            "name": "rgb",
+            "ref": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./rgb"
+                }
+              ]
+            },
+            "type": "multiscale"
+          },
+          {
+            "type": "https://omezarr.webknossos.org/v1#mesh",
+            "id": "segmentation.meshes.m",
+            "name": "m",
+            "traits": [
+              {
+                "type": "https://omezarr.webknossos.org/v1#derived_from",
+                "source": {
+                  "steps": [
+                    {
+                      "type": "id",
+                      "id": "segmentation"
+                    }
+                  ]
+                }
+              }
+            ],
+            "data_format": "hdf5",
+            "data": {
+              "steps": [
+                {
+                  "type": "relative",
+                  "path": "./segmentation/meshes/m.hdf5"
+                }
+              ]
+            }
+          },
+          {
+            "type": "https://omezarr.webknossos.org/v1#segment_index",
+            "id": "segmentation.segment_index.si",
+            "name": "si",
+            "traits": [
+              {
+                "type": "https://omezarr.webknossos.org/v1#derived_from",
+                "source": {
+                  "steps": [
+                    {
+                      "type": "id",
+                      "id": "segmentation"
+                    }
+                  ]
+                }
+              }
+            ],
+            "data_format": "zarr3",
+            "data": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./segmentation/si"
+                }
+              ]
+            }
+          },
+          {
+            "type": "https://omezarr.webknossos.org/v1#agglomerate",
+            "id": "segmentation.agglomerates.agglomerate_view_70",
+            "name": "agglomerate_view_70",
+            "traits": [
+              {
+                "type": "https://omezarr.webknossos.org/v1#derived_from",
+                "source": {
+                  "steps": [
+                    {
+                      "type": "id",
+                      "id": "segmentation"
+                    }
+                  ]
+                }
+              }
+            ],
+            "data_format": "hdf5",
+            "data": {
+              "steps": [
+                {
+                  "type": "relative",
+                  "path": "./segmentation/agglomerates/agglomerate_view_70.hdf5"
+                }
+              ]
+            }
+          }
+        ],
+        "traits": [
+          {
+            "type": "scene",
+            "coordinate_systems": [
+              {
+                "type": "coordinate_system",
+                "id": "dataset.physical",
+                "name": "physical",
+                "axes": [
+                  {
+                    "name": "x",
+                    "unit": "nanometer",
+                    "type": "space"
+                  },
+                  {
+                    "name": "y",
+                    "unit": "nanometer",
+                    "type": "space"
+                  },
+                  {
+                    "name": "z",
+                    "unit": "nanometer",
+                    "type": "space"
+                  }
+                ]
+              }
+            ],
+            "coordinate_transformations": [
+              {
+                "input": {
+                  "steps": [
+                    {
+                      "type": "zarr",
+                      "path": "./color"
+                    },
+                    {
+                      "type": "id",
+                      "id": "color.physical"
+                    }
+                  ]
+                },
+                "output": {
+                  "steps": [
+                    {
+                      "type": "id",
+                      "id": "dataset.physical"
+                    }
+                  ]
+                },
+                "type": "identity"
+              },
+              {
+                "input": {
+                  "steps": [
+                    {
+                      "type": "zarr",
+                      "path": "./segmentation"
+                    },
+                    {
+                      "type": "id",
+                      "id": "segmentation.physical"
+                    }
+                  ]
+                },
+                "output": {
+                  "steps": [
+                    {
+                      "type": "id",
+                      "id": "dataset.physical"
+                    }
+                  ]
+                },
+                "type": "sequence",
+                "transformations": [
+                  {
+                    "type": "affine",
+                    "affine": [
+                      [
+                        1,
+                        0,
+                        0,
+                        112.4
+                      ],
+                      [
+                        0,
+                        0.5,
+                        0,
+                        224.8
+                      ],
+                      [
+                        0,
+                        0,
+                        1,
+                        840
+                      ]
+                    ]
+                  },
+                  {
+                    "type": "https://omezarr.webknossos.org/v1#thin_plate_spline",
+                    "correspondences": {
+                      "source": [
+                        [
+                          0,
+                          0,
+                          0
+                        ],
+                        [
+                          11.24,
+                          22.48,
+                          84
+                        ]
+                      ],
+                      "target": [
+                        [
+                          11.24,
+                          11.24,
+                          28
+                        ],
+                        [
+                          44.96,
+                          56.2,
+                          168
+                        ]
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "input": {
+                  "steps": [
+                    {
+                      "type": "zarr",
+                      "path": "./4d"
+                    },
+                    {
+                      "type": "id",
+                      "id": "4d.physical"
+                    }
+                  ]
+                },
+                "output": {
+                  "steps": [
+                    {
+                      "type": "id",
+                      "id": "dataset.physical"
+                    }
+                  ]
+                },
+                "type": "affine",
+                "affine": [
+                  [
+                    0.0,
+                    -1.0,
+                    0.0,
+                    56.2
+                  ],
+                  [
+                    1.0,
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  [
+                    0.0,
+                    0.0,
+                    1.0,
+                    0.0
+                  ]
+                ]
+              },
+              {
+                "input": {
+                  "steps": [
+                    {
+                      "type": "zarr",
+                      "path": "./rgb"
+                    },
+                    {
+                      "type": "id",
+                      "id": "rgb.physical"
+                    }
+                  ]
+                },
+                "output": {
+                  "steps": [
+                    {
+                      "type": "id",
+                      "id": "dataset.physical"
+                    }
+                  ]
+                },
+                "type": "identity"
+              }
+            ]
+          },
+          {
+            "type": "https://omezarr.webknossos.org/v1#dataset",
+            "id": {
+              "name": "full",
+              "team": "scm"
+            }
+          },
+          {
+            "type": "https://omezarr.webknossos.org/v1#view_configuration",
+            "default_view_configuration": {
+              "position": [
+                128,
+                128,
+                128
+              ],
+              "zoom": 1.5,
+              "layers": {
+                "color": {
+                  "isInverted": false,
+                  "intensityRange": [
+                    0,
+                    200
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

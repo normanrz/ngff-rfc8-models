@@ -1,0 +1,141 @@
+{
+  "zarr_format": 3,
+  "node_type": "group",
+  "attributes": {
+    "ome": {
+      "version": "0.9dev42",
+      "extension_manifest": [
+        {
+          "id": "https://omezarr.webknossos.org/v1",
+          "version": "1.0",
+          "name": "WEBKNOSSOS",
+          "description": "WEBKNOSSOS dataset properties that core RFC-8 cannot express.",
+          "homepage": "https://docs.webknossos.org/webknossos-py/spec/datasource_properties.html",
+          "schemas": [
+            {
+              "type": "jsonschema",
+              "url": "https://omezarr.webknossos.org/v1/schema.json"
+            }
+          ]
+        }
+      ],
+      "content": {
+        "type": "collection",
+        "id": "dataset",
+        "name": "simple",
+        "nodes": [
+          {
+            "id": "color",
+            "name": "color",
+            "ref": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./color"
+                }
+              ]
+            },
+            "type": "multiscale"
+          },
+          {
+            "id": "segmentation",
+            "name": "segmentation",
+            "ref": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./segmentation"
+                }
+              ]
+            },
+            "type": "multiscale"
+          }
+        ],
+        "traits": [
+          {
+            "type": "scene",
+            "coordinate_systems": [
+              {
+                "type": "coordinate_system",
+                "id": "dataset.physical",
+                "name": "physical",
+                "axes": [
+                  {
+                    "name": "x",
+                    "unit": "nanometer",
+                    "type": "space"
+                  },
+                  {
+                    "name": "y",
+                    "unit": "nanometer",
+                    "type": "space"
+                  },
+                  {
+                    "name": "z",
+                    "unit": "nanometer",
+                    "type": "space"
+                  }
+                ]
+              }
+            ],
+            "coordinate_transformations": [
+              {
+                "input": {
+                  "steps": [
+                    {
+                      "type": "zarr",
+                      "path": "./color"
+                    },
+                    {
+                      "type": "id",
+                      "id": "color.physical"
+                    }
+                  ]
+                },
+                "output": {
+                  "steps": [
+                    {
+                      "type": "id",
+                      "id": "dataset.physical"
+                    }
+                  ]
+                },
+                "type": "identity"
+              },
+              {
+                "input": {
+                  "steps": [
+                    {
+                      "type": "zarr",
+                      "path": "./segmentation"
+                    },
+                    {
+                      "type": "id",
+                      "id": "segmentation.physical"
+                    }
+                  ]
+                },
+                "output": {
+                  "steps": [
+                    {
+                      "type": "id",
+                      "id": "dataset.physical"
+                    }
+                  ]
+                },
+                "type": "identity"
+              }
+            ]
+          },
+          {
+            "type": "https://omezarr.webknossos.org/v1#dataset",
+            "id": {
+              "name": "simple",
+              "team": ""
+            }
+          }
+        ]
+      }
+    }
+  }
+}

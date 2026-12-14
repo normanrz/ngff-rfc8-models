@@ -1,0 +1,132 @@
+{
+  "zarr_format": 3,
+  "node_type": "group",
+  "attributes": {
+    "ome": {
+      "version": "0.9dev42",
+      "extension_manifest": [
+        {
+          "id": "https://omezarr.webknossos.org/v1",
+          "version": "1.0",
+          "name": "WEBKNOSSOS",
+          "description": "WEBKNOSSOS dataset properties that core RFC-8 cannot express.",
+          "homepage": "https://docs.webknossos.org/webknossos-py/spec/datasource_properties.html",
+          "schemas": [
+            {
+              "type": "jsonschema",
+              "url": "https://omezarr.webknossos.org/v1/schema.json"
+            }
+          ]
+        }
+      ],
+      "content": {
+        "type": "multiscale",
+        "id": "segmentation",
+        "name": "segmentation",
+        "data": [
+          {
+            "name": "1",
+            "ref": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./1"
+                }
+              ]
+            },
+            "downsampling_transformations": [
+              {
+                "type": "scale",
+                "scale": [
+                  1.0,
+                  1.0,
+                  1.0,
+                  1.0
+                ]
+              }
+            ]
+          }
+        ],
+        "coordinate_systems": [
+          {
+            "type": "coordinate_system",
+            "id": "segmentation.physical",
+            "name": "physical",
+            "axes": [
+              {
+                "name": "c",
+                "type": "channel"
+              },
+              {
+                "name": "x",
+                "unit": "nanometer",
+                "type": "space"
+              },
+              {
+                "name": "y",
+                "unit": "nanometer",
+                "type": "space"
+              },
+              {
+                "name": "z",
+                "unit": "nanometer",
+                "type": "space"
+              }
+            ]
+          }
+        ],
+        "coordinate_transformations": [
+          {
+            "input": {
+              "steps": [
+                {
+                  "type": "id",
+                  "id": "segmentation"
+                }
+              ]
+            },
+            "output": {
+              "steps": [
+                {
+                  "type": "id",
+                  "id": "segmentation.physical"
+                }
+              ]
+            },
+            "type": "scale",
+            "scale": [
+              1.0,
+              11.24,
+              11.24,
+              28.0
+            ]
+          }
+        ],
+        "traits": [
+          {
+            "type": "https://omezarr.webknossos.org/v1#bounding_box",
+            "inclusive_min": [
+              0,
+              10,
+              20,
+              30
+            ],
+            "exclusive_max": [
+              1,
+              1010,
+              1020,
+              510
+            ]
+          },
+          {
+            "type": "https://omezarr.webknossos.org/v1#segmentation"
+          },
+          {
+            "type": "https://omezarr.webknossos.org/v1#value_range",
+            "max": 18446744073709551615
+          }
+        ]
+      }
+    }
+  }
+}

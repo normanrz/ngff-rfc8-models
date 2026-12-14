@@ -1,0 +1,143 @@
+{
+  "zarr_format": 3,
+  "node_type": "group",
+  "attributes": {
+    "ome": {
+      "version": "0.9dev42",
+      "extension_manifest": [
+        {
+          "id": "https://omezarr.webknossos.org/v1",
+          "version": "1.0",
+          "name": "WEBKNOSSOS",
+          "description": "WEBKNOSSOS dataset properties that core RFC-8 cannot express.",
+          "homepage": "https://docs.webknossos.org/webknossos-py/spec/datasource_properties.html",
+          "schemas": [
+            {
+              "type": "jsonschema",
+              "url": "https://omezarr.webknossos.org/v1/schema.json"
+            }
+          ]
+        }
+      ],
+      "content": {
+        "type": "multiscale",
+        "id": "color",
+        "name": "color",
+        "data": [
+          {
+            "name": "1",
+            "ref": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./1"
+                }
+              ]
+            },
+            "downsampling_transformations": [
+              {
+                "type": "scale",
+                "scale": [
+                  1.0,
+                  1.0,
+                  1.0,
+                  1.0
+                ]
+              }
+            ]
+          },
+          {
+            "name": "2-2-1",
+            "ref": {
+              "steps": [
+                {
+                  "type": "zarr",
+                  "path": "./2-2-1"
+                }
+              ]
+            },
+            "downsampling_transformations": [
+              {
+                "type": "scale",
+                "scale": [
+                  1.0,
+                  2.0,
+                  2.0,
+                  1.0
+                ]
+              }
+            ]
+          }
+        ],
+        "coordinate_systems": [
+          {
+            "type": "coordinate_system",
+            "id": "color.physical",
+            "name": "physical",
+            "axes": [
+              {
+                "name": "c",
+                "type": "channel"
+              },
+              {
+                "name": "x",
+                "unit": "nanometer",
+                "type": "space"
+              },
+              {
+                "name": "y",
+                "unit": "nanometer",
+                "type": "space"
+              },
+              {
+                "name": "z",
+                "unit": "nanometer",
+                "type": "space"
+              }
+            ]
+          }
+        ],
+        "coordinate_transformations": [
+          {
+            "input": {
+              "steps": [
+                {
+                  "type": "id",
+                  "id": "color"
+                }
+              ]
+            },
+            "output": {
+              "steps": [
+                {
+                  "type": "id",
+                  "id": "color.physical"
+                }
+              ]
+            },
+            "type": "scale",
+            "scale": [
+              1.0,
+              11.24,
+              11.24,
+              28.0
+            ]
+          }
+        ],
+        "traits": [
+          {
+            "type": "https://omezarr.webknossos.org/v1#view_configuration",
+            "default_view_configuration": {
+              "color": [
+                255,
+                0,
+                0
+              ],
+              "alpha": 80
+            }
+          }
+        ]
+      }
+    }
+  }
+}
